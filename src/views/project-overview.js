@@ -3,7 +3,7 @@ import { TODAY, dayBucket, diffD, esc, fmtDate, parse } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { STATUSES } from '../core/constants.js';
 import { D, isOver, pColor, progressOf, task, tasksOf } from '../core/store.js';
-import { empty, formatUrlDomain, linkMeta, pStatus, stIcon } from '../ui/helpers.js';
+import { empty, formatUrlDomain, getLinkDisplay, pStatus, stIcon } from '../ui/helpers.js';
 import { sortTasks } from '../shell/view-engine.js';
 import { actHtml, miniRow } from '../components/task-list.js';
 
@@ -25,14 +25,6 @@ export function projOverview(p) {
     ? (annDays === 0 ? '📢 Pengumuman hari ini!' : annDays > 0 ? `📢 ${annDays} hari lagi menuju pengumuman` : `📢 Diumumkan ${fmtDate(p.announce)}`)
     : '';
   const links = p.links || [];
-  const CORE_DELIVERABLES = [
-    { type: 'ui', label: 'Desain UI', hint: 'Figma atau Prototype', icon: 'palette', color: '#f43f5e', bg: 'rgba(244, 63, 94, 0.12)' },
-    { type: 'ux', label: 'Riset dan UX', hint: 'FigJam atau Miro', icon: 'layers', color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.12)' },
-    { type: 'prototype', label: 'Prototype', hint: 'Figma Prototype atau Web', icon: 'play', color: '#06b6d4', bg: 'rgba(6, 182, 212, 0.12)' },
-    { type: 'slide', label: 'Slide Presentasi', hint: 'Canva atau Google Slides', icon: 'presentation', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.12)' },
-    { type: 'proposal', label: 'Proposal dan Laporan', hint: 'Google Docs atau PDF', icon: 'file-text', color: '#10b981', bg: 'rgba(16, 185, 129, 0.12)' },
-  ];
-  const otherLinks = links.filter(l => !CORE_DELIVERABLES.some(d => d.type === l.type || (d.type === 'prototype' && l.label?.toLowerCase() === 'prototype')));
 
   return `<div class="page" style="max-width:1160px;padding-top:22px">
     <div class="grid2">
@@ -56,62 +48,42 @@ export function projOverview(p) {
         </dl></div></section>
         <section class="panel">
           <div class="panel-h">
-            <h2>Competition Resources & Deliverables</h2>
+            <h2>Tautan & Berkas Proyek</h2>
             <div class="acts">
-              <button class="btn btn-sm btn-ghost" data-a="addProjectLink" data-id="${p.id}">${ic('plus', 13)}Add Custom Link</button>
+              <button class="btn btn-sm btn-ghost" data-a="addProjectLink" data-id="${p.id}">${ic('plus', 13)}Tambah Tautan</button>
             </div>
           </div>
           <div class="panel-b" style="display:flex;flex-direction:column;gap:10px">
-            <div class="deliv-list">
-              ${CORE_DELIVERABLES.map(d => {
-                const matched = links.find(l => l.type === d.type || (d.type === 'prototype' && l.label?.toLowerCase() === 'prototype'));
-                if (matched) {
-                  const host = formatUrlDomain(matched.url);
+            ${links.length ? `
+              <div class="deliv-list">
+                ${links.map(l => {
+                  const display = getLinkDisplay(l);
+                  const host = formatUrlDomain(l.url);
                   return `
                   <div class="deliv-row filled">
                     <div class="deliv-left">
-                      <span class="deliv-badge-icon" style="background:${d.bg};color:${d.color}">${ic(d.icon, 14)}</span>
-                      <span class="deliv-name">${esc(d.label)}</span>
+                      <span class="deliv-badge-icon" style="background:${display.bg};color:${display.color}">${ic(display.icon, 14)}</span>
+                      <span class="deliv-name">${esc(l.label || 'Tautan')}</span>
                     </div>
                     <div class="deliv-right">
-                      <a href="${esc(matched.url)}" target="_blank" rel="noopener noreferrer" class="deliv-url-btn" title="${esc(matched.url)}">
+                      <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" class="deliv-url-btn" title="${esc(l.url)}">
                         <span class="trunc">${esc(host || 'Buka')}</span>
                         ${ic('arrow-up-right', 11)}
                       </a>
-                      <button class="ibtn ibtn-xs res-del" data-a="removeProjectLink" data-pid="${p.id}" data-lid="${matched.id}" title="Hapus link" aria-label="Hapus link">${ic('trash-2', 13)}</button>
+                      <button class="ibtn ibtn-xs res-edit" data-a="editProjectLink" data-pid="${p.id}" data-lid="${l.id}" title="Edit tautan" aria-label="Edit tautan">${ic('pencil', 12)}</button>
+                      <button class="ibtn ibtn-xs res-del" data-a="removeProjectLink" data-pid="${p.id}" data-lid="${l.id}" title="Hapus tautan" aria-label="Hapus tautan">${ic('trash-2', 12)}</button>
                     </div>
                   </div>`;
-                }
-                return `
-                <div class="deliv-row empty" data-a="addProjectLink" data-id="${p.id}" data-type="${d.type}" data-label="${esc(d.label)}" role="button" tabindex="0" title="Klik untuk masukkan tautan ${esc(d.label)} (${esc(d.hint)})">
-                  <div class="deliv-left">
-                    <span class="deliv-badge-icon" style="background:${d.bg};color:${d.color}">${ic(d.icon, 14)}</span>
-                    <span class="deliv-name">${esc(d.label)}</span>
-                  </div>
-                  <div class="deliv-right">
-                    <span class="deliv-add-btn">${ic('plus', 11)}<span>Tambah</span></span>
-                  </div>
-                </div>`;
-              }).join('')}
-              ${otherLinks.map(l => {
-                const meta = linkMeta(l.type);
-                const host = formatUrlDomain(l.url);
-                return `
-                <div class="deliv-row filled">
-                  <div class="deliv-left">
-                    <span class="deliv-badge-icon" style="background:${meta.bg};color:${meta.color}">${ic(meta.icon, 14)}</span>
-                    <span class="deliv-name">${esc(l.label)}</span>
-                  </div>
-                  <div class="deliv-right">
-                    <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" class="deliv-url-btn" title="${esc(l.url)}">
-                      <span class="trunc">${esc(host || 'Buka')}</span>
-                      ${ic('arrow-up-right', 11)}
-                    </a>
-                    <button class="ibtn ibtn-xs res-del" data-a="removeProjectLink" data-pid="${p.id}" data-lid="${l.id}" title="Hapus link" aria-label="Hapus link">${ic('trash-2', 13)}</button>
-                  </div>
-                </div>`;
-              }).join('')}
-            </div>
+                }).join('')}
+              </div>`
+            : `
+              <div class="deliv-row empty" data-a="addProjectLink" data-id="${p.id}" role="button" tabindex="0" title="Tambah tautan baru" style="padding:14px;justify-content:center;border-style:dashed">
+                <div style="display:flex;align-items:center;gap:8px;color:var(--text-3);font-size:13px;font-weight:500">
+                  ${ic('plus', 14)}
+                  <span>Tambah tautan atau berkas proyek...</span>
+                </div>
+              </div>
+            `}
           </div>
         </section>
         <section class="panel"><div class="panel-h"><h2>Milestones</h2></div><div class="panel-b">${

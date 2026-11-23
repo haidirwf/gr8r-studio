@@ -902,10 +902,18 @@
   display: inline-block;
   flex-shrink: 0;
 }
-.deliv-row .res-del {
+.deliv-row .res-del,
+.deliv-row .res-edit {
   opacity: 0.6;
-  transition: opacity var(--dur);
+  transition: opacity var(--dur), color var(--dur);
 }
-.deliv-row:hover .res-del {
+.deliv-row:hover .res-del,
+.deliv-row:hover .res-edit {
   opacity: 1;
+}
+.deliv-row .res-edit:hover {
+  color: var(--accent) !important;
+}
+.deliv-row .res-del:hover {
+  color: var(--red) !important;
 }

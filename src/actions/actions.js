@@ -22,7 +22,7 @@ import {
   tasksOf,
   visibleProjects,
 } from '../core/store.js';
-import { fileType, fsize } from '../ui/helpers.js';
+import { fileType, fsize, linkMeta } from '../ui/helpers.js';
 import { effectiveDark } from '../core/theme.js';
 import { mutate, toast } from '../ui/toast.js';
 import { autosize, focusKey, fxSet, go, render } from '../shell/render.js';
@@ -1489,16 +1489,6 @@ A.newProject = () => {
     announce: '',
     tmpl: 'blank',
     tags: ['Webdev'],
-    ui: '',
-    ux: '',
-    prototype: '',
-    slide: '',
-    proposal: '',
-    website: '',
-    guidebook: '',
-    submission: '',
-    group: '',
-    social: '',
   };
   S.ui.errors = {};
   S.ui.pop = null;
@@ -1508,16 +1498,6 @@ A.editProject = el => {
   const p = proj(el.dataset.id);
   if (!p) return;
   S.ui.pop = null;
-  const ui = p.links?.find(l => l.type === 'ui')?.url || '';
-  const ux = p.links?.find(l => l.type === 'ux')?.url || '';
-  const proto = p.links?.find(l => l.type === 'prototype' || l.label?.toLowerCase() === 'prototype')?.url || '';
-  const slide = p.links?.find(l => l.type === 'slide')?.url || '';
-  const proposal = p.links?.find(l => l.type === 'proposal')?.url || '';
-  const web = p.links?.find(l => l.type === 'website')?.url || '';
-  const gb = p.links?.find(l => l.type === 'guidebook')?.url || '';
-  const sub = p.links?.find(l => l.type === 'submission')?.url || '';
-  const grp = p.links?.find(l => l.type === 'group')?.url || '';
-  const soc = p.links?.find(l => l.type === 'social')?.url || '';
   S.ui.pform = {
     name: p.name,
     desc: p.desc,
@@ -1531,16 +1511,6 @@ A.editProject = el => {
     announce: p.announce || '',
     tmpl: 'blank',
     tags: Array.isArray(p.tags) ? [...p.tags] : [],
-    ui,
-    ux,
-    prototype: proto,
-    slide,
-    proposal,
-    website: web,
-    guidebook: gb,
-    submission: sub,
-    group: grp,
-    social: soc,
   };
   S.ui.errors = {};
   openModal({ type: 'project', edit: p.id });
@@ -1558,26 +1528,6 @@ export function syncPformFromDom() {
   if (dueEl) f.due = dueEl.value;
   const annEl = $('#p-announce');
   if (annEl) f.announce = annEl.value;
-  const uiEl = $('#p-link-ui');
-  if (uiEl) f.ui = uiEl.value;
-  const uxEl = $('#p-link-ux');
-  if (uxEl) f.ux = uxEl.value;
-  const protoEl = $('#p-link-prototype');
-  if (protoEl) f.prototype = protoEl.value;
-  const slideEl = $('#p-link-slide');
-  if (slideEl) f.slide = slideEl.value;
-  const propEl = $('#p-link-proposal');
-  if (propEl) f.proposal = propEl.value;
-  const webEl = $('#p-link-website');
-  if (webEl) f.website = webEl.value;
-  const gbEl = $('#p-link-guidebook');
-  if (gbEl) f.guidebook = gbEl.value;
-  const subEl = $('#p-link-submission');
-  if (subEl) f.submission = subEl.value;
-  const grpEl = $('#p-link-group');
-  if (grpEl) f.group = grpEl.value;
-  const socEl = $('#p-link-social');
-  if (socEl) f.social = socEl.value;
 }
 IN.pformImageUpload = async el => {
   syncPformFromDom();
@@ -1610,9 +1560,52 @@ A.addProjectLink = el => {
   const pid = el.dataset.id;
   const p = proj(pid);
   if (!p) return;
-  const presetType = el.dataset.type || '';
-  const presetLabel = el.dataset.label || '';
-  openModal({ type: 'projectLink', pid, presetType, presetLabel });
+  openModal({
+    type: 'projectLink',
+    pid,
+    lid: null,
+    label: '',
+    url: '',
+    icon: 'link',
+    color: 'indigo',
+  });
+};
+A.editProjectLink = el => {
+  const pid = el.dataset.pid;
+  const lid = el.dataset.lid;
+  const p = proj(pid);
+  if (!p || !p.links) return;
+  const link = p.links.find(l => l.id === lid);
+  if (!link) return;
+  openModal({
+    type: 'projectLink',
+    pid,
+    lid: link.id,
+    label: link.label || '',
+    url: link.url || '',
+    icon: link.icon || (link.type ? linkMeta(link.type).icon : 'link'),
+    color: link.color || 'indigo',
+  });
+};
+A.plinkSetIcon = el => {
+  const m = S.ui.modals[S.ui.modals.length - 1];
+  if (!m || m.type !== 'projectLink') return;
+  const labelInput = $('#pl-label');
+  const urlInput = $('#pl-url');
+  if (labelInput) m.label = labelInput.value;
+  if (urlInput) m.url = urlInput.value;
+  m.icon = el.dataset.icon;
+  render();
+};
+A.plinkSetColor = el => {
+  const m = S.ui.modals[S.ui.modals.length - 1];
+  if (!m || m.type !== 'projectLink') return;
+  const labelInput = $('#pl-label');
+  const urlInput = $('#pl-url');
+  if (labelInput) m.label = labelInput.value;
+  if (urlInput) m.url = urlInput.value;
+  m.color = el.dataset.color;
+  render();
 };
 A.submitProjectLink = () => {
   const m = S.ui.modals[S.ui.modals.length - 1];
@@ -1624,14 +1617,14 @@ A.submitProjectLink = () => {
   }
   const labelInput = $('#pl-label');
   const urlInput = $('#pl-url');
-  const typeInput = $('#pl-type');
 
-  const label = (labelInput?.value || '').trim();
-  let url = (urlInput?.value || '').trim();
-  const type = typeInput?.value || 'other';
+  const label = (labelInput?.value || m.label || '').trim();
+  let url = (urlInput?.value || m.url || '').trim();
+  const icon = m.icon || 'link';
+  const color = m.color || 'indigo';
 
-  if (!url || !label) {
-    toast('Label and URL are required');
+  if (!label || !url) {
+    toast('Judul dan URL tautan wajib diisi');
     return;
   }
   if (!/^https?:\/\//i.test(url)) {
@@ -1639,22 +1632,31 @@ A.submitProjectLink = () => {
   }
 
   p.links = p.links || [];
-  const existingIdx = p.links.findIndex(
-    l => (l.type === type && ['ui', 'ux', 'prototype', 'slide', 'proposal'].includes(type)) || (type === 'prototype' && l.label?.toLowerCase() === 'prototype'),
-  );
-  if (existingIdx >= 0) {
-    p.links[existingIdx] = { id: p.links[existingIdx].id, type, label, url };
+  if (m.lid) {
+    const idx = p.links.findIndex(l => l.id === m.lid);
+    if (idx >= 0) {
+      p.links[idx] = {
+        ...p.links[idx],
+        label,
+        url,
+        icon,
+        color,
+      };
+    }
   } else {
     p.links.push({
       id: uid('l'),
-      type,
       label,
       url,
+      icon,
+      color,
     });
   }
+  saveProjectToCloud(p);
+  flushCloudSync();
   save();
   closeModal();
-  toast('Link added');
+  toast(m.lid ? 'Tautan diperbarui' : 'Tautan ditambahkan');
   render();
 };
 A.removeProjectLink = el => {
@@ -1663,8 +1665,10 @@ A.removeProjectLink = el => {
   const p = proj(pid);
   if (!p || !p.links) return;
   p.links = p.links.filter(l => l.id !== lid);
+  saveProjectToCloud(p);
+  flushCloudSync();
   save();
-  toast('Link removed');
+  toast('Tautan dihapus');
   render();
 };
 IN.pform = el => {
@@ -1766,38 +1770,6 @@ A.submitProject = () => {
     return;
   }
 
-  const uiUrl = (f.ui || $('#p-link-ui')?.value || '').trim();
-  const uxUrl = (f.ux || $('#p-link-ux')?.value || '').trim();
-  const protoUrl = (f.prototype || $('#p-link-prototype')?.value || '').trim();
-  const slideUrl = (f.slide || $('#p-link-slide')?.value || '').trim();
-  const propUrl = (f.proposal || $('#p-link-proposal')?.value || '').trim();
-  const webUrl = (f.website || $('#p-link-website')?.value || '').trim();
-  const gbUrl = (f.guidebook || $('#p-link-guidebook')?.value || '').trim();
-  const subUrl = (f.submission || $('#p-link-submission')?.value || '').trim();
-  const grpUrl = (f.group || $('#p-link-group')?.value || '').trim();
-  const socUrl = (f.social || $('#p-link-social')?.value || '').trim();
-
-  const collectedLinks = [];
-  if (uiUrl) collectedLinks.push({ id: uid('l'), type: 'ui', label: 'Desain UI', url: uiUrl.startsWith('http') ? uiUrl : 'https://' + uiUrl });
-  if (uxUrl) collectedLinks.push({ id: uid('l'), type: 'ux', label: 'Riset dan UX', url: uxUrl.startsWith('http') ? uxUrl : 'https://' + uxUrl });
-  if (protoUrl) collectedLinks.push({ id: uid('l'), type: 'prototype', label: 'Prototype', url: protoUrl.startsWith('http') ? protoUrl : 'https://' + protoUrl });
-  if (slideUrl) collectedLinks.push({ id: uid('l'), type: 'slide', label: 'Slide Presentasi', url: slideUrl.startsWith('http') ? slideUrl : 'https://' + slideUrl });
-  if (propUrl) collectedLinks.push({ id: uid('l'), type: 'proposal', label: 'Proposal dan Laporan', url: propUrl.startsWith('http') ? propUrl : 'https://' + propUrl });
-  if (webUrl) collectedLinks.push({ id: uid('l'), type: 'website', label: 'Website Lomba', url: webUrl.startsWith('http') ? webUrl : 'https://' + webUrl });
-  if (gbUrl) collectedLinks.push({ id: uid('l'), type: 'guidebook', label: 'Buku Panduan', url: gbUrl.startsWith('http') ? gbUrl : 'https://' + gbUrl });
-  if (subUrl) collectedLinks.push({ id: uid('l'), type: 'submission', label: 'Formulir Pengumpulan', url: subUrl.startsWith('http') ? subUrl : 'https://' + subUrl });
-  if (grpUrl) collectedLinks.push({ id: uid('l'), type: 'group', label: 'Grup Koordinasi', url: grpUrl.startsWith('http') ? grpUrl : 'https://' + grpUrl });
-  if (socUrl) collectedLinks.push({ id: uid('l'), type: 'social', label: 'Media Sosial Panitia', url: socUrl.startsWith('http') ? socUrl : 'https://' + socUrl });
-
-  if (m.edit) {
-    const existingP = proj(m.edit);
-    const knownTypes = ['ui', 'ux', 'prototype', 'slide', 'proposal', 'website', 'guidebook', 'submission', 'group', 'social', '__tags_meta__', '__image_meta__', '__announce_meta__'];
-    const customLinks = (existingP?.links || []).filter(l => !knownTypes.includes(l.type) && l.label?.toLowerCase() !== 'prototype');
-    collectedLinks.push(...customLinks);
-  }
-
-  f.links = collectedLinks;
-
   if (m.edit) {
     const p = proj(m.edit);
     if (
@@ -1815,7 +1787,6 @@ A.submitProject = () => {
           announce: f.announce || null,
           tags: Array.isArray(f.tags) ? [...f.tags] : [],
           members: [...new Set([...p.members, f.lead])],
-          links: collectedLinks,
         }),
       )
     ) {

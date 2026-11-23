@@ -1,7 +1,7 @@
 /* ---------------- MODALS ---------------- */
 import { $$, MOD, TODAY, ago, diffD, esc, fmtDate, parse } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { PCOLORS, PICONS, PR, PROJECT_TAGS, ST, TASK_COLORS } from '../core/constants.js';
+import { LINK_ICONS, PCOLORS, PICONS, PR, PROJECT_TAGS, ST, TASK_COLORS } from '../core/constants.js';
 import { D, S, mem, pColor, proj, task, teamsList } from '../core/store.js';
 import { FT, av, filePrev, lbl, pIcon, prIcon, prPill, stIcon, stPill } from '../ui/helpers.js';
 import { focusKey, render } from '../shell/render.js';
@@ -118,31 +118,41 @@ export function modalHtml(m) {
       return wrap('lg', shortcutsModal(H));
     case 'team':
       return wrap('', teamModal(m, H));
-    case 'projectLink':
+    case 'projectLink': {
+      const isEdit = !!m.lid;
+      const currentIcon = m.icon || 'link';
+      const currentColor = m.color || 'indigo';
       return wrap(
         'sm',
-        `${H(m.presetLabel ? `Tambah ${esc(m.presetLabel)}` : 'Tambah Tautan Proyek', 'Tambahkan tautan berkas karya atau kebutuhan informasi lomba.')}
+        `${H(isEdit ? 'Edit Tautan Proyek' : 'Tambah Tautan Proyek', 'Atur nama tautan, URL, serta ikon dan warna penanda.')}
         <form class="modal-b" data-submit="submitProjectLink" style="gap:12px">
-          <div class="field"><label class="label" for="pl-type">Tipe Link</label>
-            <select class="select" id="pl-type">
-              <option value="ui" ${m.presetType === 'ui' ? 'selected' : ''}>🎨 Desain UI</option>
-              <option value="ux" ${m.presetType === 'ux' ? 'selected' : ''}>🧠 Riset dan Desain UX</option>
-              <option value="prototype" ${m.presetType === 'prototype' ? 'selected' : ''}>⚡ Prototype</option>
-              <option value="slide" ${m.presetType === 'slide' ? 'selected' : ''}>📊 Slide Presentasi</option>
-              <option value="proposal" ${m.presetType === 'proposal' ? 'selected' : ''}>📄 Proposal dan Dokumen</option>
-              <option value="website" ${m.presetType === 'website' ? 'selected' : ''}>🌐 Website Resmi Lomba</option>
-              <option value="guidebook" ${m.presetType === 'guidebook' ? 'selected' : ''}>📖 Buku Panduan</option>
-              <option value="submission" ${m.presetType === 'submission' ? 'selected' : ''}>📤 Formulir Pengumpulan</option>
-              <option value="group" ${m.presetType === 'group' ? 'selected' : ''}>💬 Grup Koordinasi</option>
-              <option value="social" ${m.presetType === 'social' ? 'selected' : ''}>📸 Media Sosial Panitia</option>
-              <option value="other" ${!m.presetType || m.presetType === 'other' ? 'selected' : ''}>🔗 Lainnya</option>
-            </select>
+          <div class="field">
+            <label class="label" for="pl-label">Nama / Judul Link</label>
+            <input class="input" id="pl-label" placeholder="Contoh: Desain UI Figma, Riset Miro, Pitch Deck, Video Demo..." value="${esc(m.label || '')}" autofocus required>
           </div>
-          <div class="field"><label class="label" for="pl-label">Nama Link</label><input class="input" id="pl-label" placeholder="Contoh: Figma Prototype, Riset FigJam, Pitch Deck Canva..." value="${esc(m.presetLabel || '')}" required></div>
-          <div class="field"><label class="label" for="pl-url">Tautan URL</label><input class="input" id="pl-url" type="url" placeholder="https://..." autofocus required></div>
+          <div class="field">
+            <label class="label" for="pl-url">URL / Tautan</label>
+            <input class="input" id="pl-url" type="url" placeholder="https://..." value="${esc(m.url || '')}" required>
+          </div>
+          <div class="field" style="min-width:0">
+            <span class="label">Pilih Ikon Statis</span>
+            <div class="iconpick" role="radiogroup" aria-label="Icon Statis" style="width:100%;max-height:100px;overflow-y:auto;display:flex;flex-wrap:wrap;gap:4px">
+              ${LINK_ICONS.map(i => `<button type="button" role="radio" aria-checked="${currentIcon === i}" class="${currentIcon === i ? 'on' : ''}" data-a="plinkSetIcon" data-icon="${i}" aria-label="${i}" title="${i}">${ic(i, 15)}</button>`).join('')}
+            </div>
+          </div>
+          <div class="field" style="min-width:0">
+            <span class="label">Warna Penanda</span>
+            <div class="swatches" role="radiogroup" aria-label="Color Swatch" style="display:flex;flex-wrap:wrap;gap:8px">
+              ${Object.entries(PCOLORS).map(([k, v]) => {
+                const hex = typeof v === 'object' ? v.c : v;
+                return `<button type="button" role="radio" aria-checked="${currentColor === k}" class="sw ${currentColor === k ? 'on' : ''}" style="--c:${hex};width:24px;height:24px" data-a="plinkSetColor" data-color="${k}" aria-label="${k}">${currentColor === k ? ic('check', 12) : ''}</button>`;
+              }).join('')}
+            </div>
+          </div>
         </form>
-        <div class="modal-f"><span class="sp"></span><button class="btn btn-secondary" data-a="closeModal">Batal</button><button class="btn btn-primary" data-a="submitProjectLink">Simpan Link</button></div>`,
+        <div class="modal-f"><span class="sp"></span><button class="btn btn-secondary" data-a="closeModal">Batal</button><button class="btn btn-primary" data-a="submitProjectLink">${isEdit ? 'Simpan Perubahan' : 'Simpan Link'}</button></div>`,
       );
+    }
     case 'note':
       return wrap('', noteModal(m, H));
     case 'filePreview':
@@ -383,24 +393,7 @@ export function projectModal(m, H) {
       )
       .join('')}</div></div>
 
-    <div class="field" style="border-top:1px solid var(--divider);padding-top:14px;margin-top:4px;min-width:0">
-      <span class="label" style="font-weight:600;color:var(--text);font-size:13px">Tautan Karya & Kebutuhan Lomba</span>
-      <div class="col" style="gap:8px;margin-top:6px;min-width:0">
-        <span class="faint" style="font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin-top:2px">Berkas Karya Utama</span>
-        <div class="field" style="min-width:0"><label class="label" for="p-link-ui" style="font-size:12px">🎨 Desain UI</label><input class="input" id="p-link-ui" data-in="pform" data-f="ui" placeholder="https://figma.com/design/... atau link desain UI" value="${esc(f.ui || '')}" autocapitalize="off" autocorrect="off"></div>
-        <div class="field" style="min-width:0"><label class="label" for="p-link-ux" style="font-size:12px">🧠 Riset dan Desain UX</label><input class="input" id="p-link-ux" data-in="pform" data-f="ux" placeholder="https://figma.com/board/... atau link riset UX" value="${esc(f.ux || '')}" autocapitalize="off" autocorrect="off"></div>
-        <div class="field" style="min-width:0"><label class="label" for="p-link-prototype" style="font-size:12px">⚡ Prototype</label><input class="input" id="p-link-prototype" data-in="pform" data-f="prototype" placeholder="https://figma.com/proto/... atau link prototype interaktif" value="${esc(f.prototype || '')}" autocapitalize="off" autocorrect="off"></div>
-        <div class="field" style="min-width:0"><label class="label" for="p-link-slide" style="font-size:12px">📊 Slide Presentasi</label><input class="input" id="p-link-slide" data-in="pform" data-f="slide" placeholder="https://canva.com/... atau link Google Slides" value="${esc(f.slide || '')}" autocapitalize="off" autocorrect="off"></div>
-        <div class="field" style="min-width:0"><label class="label" for="p-link-proposal" style="font-size:12px">📄 Proposal dan Dokumen</label><input class="input" id="p-link-proposal" data-in="pform" data-f="proposal" placeholder="https://docs.google.com/document/... atau link PDF" value="${esc(f.proposal || '')}" autocapitalize="off" autocorrect="off"></div>
 
-        <span class="faint" style="font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin-top:6px">Informasi & Panduan Panitia</span>
-        <div class="field" style="min-width:0"><label class="label" for="p-link-website" style="font-size:12px">🌐 Website Lomba</label><input class="input" id="p-link-website" data-in="pform" data-f="website" placeholder="https://namalomba.com atau link pendaftaran..." value="${esc(f.website || '')}" autocapitalize="off" autocorrect="off"></div>
-        <div class="field" style="min-width:0"><label class="label" for="p-link-guidebook" style="font-size:12px">📖 Buku Panduan</label><input class="input" id="p-link-guidebook" data-in="pform" data-f="guidebook" placeholder="https://drive.google.com/..." value="${esc(f.guidebook || '')}" autocapitalize="off" autocorrect="off"></div>
-        <div class="field" style="min-width:0"><label class="label" for="p-link-submission" style="font-size:12px">📤 Formulir Pengumpulan</label><input class="input" id="p-link-submission" data-in="pform" data-f="submission" placeholder="https://forms.gle/..." value="${esc(f.submission || '')}" autocapitalize="off" autocorrect="off"></div>
-        <div class="field" style="min-width:0"><label class="label" for="p-link-group" style="font-size:12px">💬 Grup Koordinasi</label><input class="input" id="p-link-group" data-in="pform" data-f="group" placeholder="https://chat.whatsapp.com/..." value="${esc(f.group || '')}" autocapitalize="off" autocorrect="off"></div>
-        <div class="field" style="min-width:0"><label class="label" for="p-link-social" style="font-size:12px">📸 Media Sosial Panitia</label><input class="input" id="p-link-social" data-in="pform" data-f="social" placeholder="https://instagram.com/..." value="${esc(f.social || '')}" autocapitalize="off" autocorrect="off"></div>
-      </div>
-    </div>
   </form>
   <div class="modal-f"><span class="sp"></span><button class="btn btn-secondary" data-a="closeModal">Batal</button><button class="btn btn-primary" data-a="submitProject">${m.edit ? 'Simpan' : 'Buat Proyek'}</button></div>`;
 }

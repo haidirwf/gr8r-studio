@@ -75,6 +75,26 @@ export const PICONS = [
   'folder',
   'sparkles',
 ];
+export const LINK_ICONS = [
+  'link',
+  'palette',
+  'layers',
+  'play',
+  'presentation',
+  'file-text',
+  'globe',
+  'book-open',
+  'send',
+  'message-circle',
+  'code',
+  'folder',
+  'camera',
+  'video',
+  'database',
+  'star',
+  'sparkles',
+  'zap',
+];
 export const ROLES = ['Owner', 'Admin', 'Member', 'Guest'];
 export const PROJECT_TAGS = [
   'Webdev',

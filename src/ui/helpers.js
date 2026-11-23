@@ -1,7 +1,7 @@
 /* ---------- small render helpers ---------- */
 import { TODAY, diffD, esc, parse, relDate } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { LB, PR, PSTAT, ST } from '../core/constants.js';
+import { LB, PCOLORS, PR, PSTAT, ST } from '../core/constants.js';
 import { D, mem, pColor } from '../core/store.js';
 
 export function av(id, cls = '', tip = true) {
@@ -233,4 +233,19 @@ export function formatUrlDomain(url) {
   } catch {
     return url.replace(/^https?:\/\//, '').split('/')[0] || url;
   }
+}
+
+export function getLinkDisplay(l) {
+  if (!l) return { icon: 'link', color: '#6366f1', bg: 'rgba(99, 102, 241, 0.12)' };
+  const icon = l.icon || (l.type ? linkMeta(l.type).icon : 'link');
+  let color = l.color;
+  if (!color) {
+    color = l.type ? linkMeta(l.type).color : '#6366f1';
+  } else if (PCOLORS[color]) {
+    color = typeof PCOLORS[color] === 'object' ? PCOLORS[color].c : PCOLORS[color];
+  }
+  const bg = color.startsWith('#')
+    ? `color-mix(in srgb, ${color} 14%, transparent)`
+    : (l.type ? linkMeta(l.type).bg : 'rgba(99, 102, 241, 0.12)');
+  return { icon, color, bg };
 }

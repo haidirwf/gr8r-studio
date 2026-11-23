@@ -198,6 +198,8 @@ export function calendarHtml(ts, opt = {}) {
   const start = startOfWeek(first);
   const cells = Array.from({ length: 42 }, (_, i) => addD(start, i));
   const trimmed = cells[35].getMonth() !== cur.getMonth() ? cells.slice(0, 35) : cells;
+  const numRows = trimmed.length / 7;
+  const rowMinH = numRows === 5 ? '128px' : '118px';
   const animClass = S.ui.calAnimDir ? ` anim-${S.ui.calAnimDir}` : '';
   S.ui.calAnimDir = null;
 
@@ -221,7 +223,7 @@ export function calendarHtml(ts, opt = {}) {
 
     <div class="cal-month-wrap${animClass}">
       <div class="cal-h">${wdn.map(d => `<div>${d}</div>`).join('')}</div>
-      <div class="cal-g" style="grid-template-rows:repeat(${trimmed.length / 7},minmax(auto,1fr))">
+      <div class="cal-g" style="grid-template-rows:repeat(${numRows},minmax(${rowMinH},1fr))">
         <div class="cal-excel-cursor" id="calExcelCursor" aria-hidden="true"><span class="cal-cursor-handle"></span></div>
         ${trimmed
         .map(d => {

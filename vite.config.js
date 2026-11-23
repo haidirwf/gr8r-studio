@@ -22,6 +22,12 @@ function lucideSubset() {
   return {
     name: 'lucide-subset',
     resolveId: s => (s === id ? resolved : null),
+    handleHotUpdate({ server, file }) {
+      if (file.endsWith('.js') && file.includes('/src/')) {
+        const mod = server.moduleGraph.getModuleById(resolved);
+        if (mod) server.moduleGraph.invalidateModule(mod);
+      }
+    },
     load(s) {
       if (s !== resolved) return null;
       const text = walk(path.resolve('src'))

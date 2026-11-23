@@ -917,3 +917,35 @@
 .deliv-row .res-del:hover {
   color: var(--red) !important;
 }
+
+/* Icon Picker Grid */
+.iconpick {
+  display: grid !important;
+  grid-template-columns: repeat(8, 1fr) !important;
+  gap: 6px !important;
+  width: 100% !important;
+  box-sizing: border-box;
+}
+.iconpick button {
+  height: 36px;
+  border-radius: var(--r-sm, 6px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-2);
+  background: var(--surface-2, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--border);
+  cursor: pointer;
+  padding: 0;
+  transition: all var(--dur);
+}
+.iconpick button:hover {
+  background: var(--surface-hover, var(--border));
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+.iconpick button.on {
+  border-color: var(--accent) !important;
+  color: var(--accent) !important;
+  background: color-mix(in srgb, var(--accent) 14%, transparent) !important;
+}

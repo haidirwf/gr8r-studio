@@ -125,10 +125,10 @@ export function modalHtml(m) {
       return wrap(
         'sm',
         `${H(isEdit ? 'Edit Tautan Proyek' : 'Tambah Tautan Proyek', 'Atur nama tautan, URL, serta ikon dan warna penanda.')}
-        <form class="modal-b" data-submit="submitProjectLink" style="gap:12px">
+        <form class="modal-b" data-submit="submitProjectLink" style="gap:14px">
           <div class="field">
             <label class="label" for="pl-label">Nama / Judul Link</label>
-            <input class="input" id="pl-label" placeholder="Contoh: Desain UI Figma, Riset Miro, Pitch Deck, Video Demo..." value="${esc(m.label || '')}" autofocus required>
+            <input class="input" id="pl-label" placeholder="Contoh: Desain UI Figma, Riset UX, Pitch Deck..." value="${esc(m.label || '')}" autofocus required>
           </div>
           <div class="field">
             <label class="label" for="pl-url">URL / Tautan</label>
@@ -136,16 +136,16 @@ export function modalHtml(m) {
           </div>
           <div class="field" style="min-width:0">
             <span class="label">Pilih Ikon Statis</span>
-            <div class="iconpick" role="radiogroup" aria-label="Icon Statis" style="width:100%;max-height:100px;overflow-y:auto;display:flex;flex-wrap:wrap;gap:4px">
-              ${LINK_ICONS.map(i => `<button type="button" role="radio" aria-checked="${currentIcon === i}" class="${currentIcon === i ? 'on' : ''}" data-a="plinkSetIcon" data-icon="${i}" aria-label="${i}" title="${i}">${ic(i, 15)}</button>`).join('')}
+            <div class="iconpick" role="radiogroup" aria-label="Icon Statis">
+              ${LINK_ICONS.map(i => `<button type="button" role="radio" aria-checked="${currentIcon === i}" class="${currentIcon === i ? 'on' : ''}" data-a="plinkSetIcon" data-icon="${i}" aria-label="${i}" title="${i}">${ic(i, 16)}</button>`).join('')}
             </div>
           </div>
           <div class="field" style="min-width:0">
             <span class="label">Warna Penanda</span>
-            <div class="swatches" role="radiogroup" aria-label="Color Swatch" style="display:flex;flex-wrap:wrap;gap:8px">
+            <div class="swatches" role="radiogroup" aria-label="Color Swatch" style="display:flex;flex-wrap:wrap;gap:10px;padding:4px 0">
               ${Object.entries(PCOLORS).map(([k, v]) => {
                 const hex = typeof v === 'object' ? v.c : v;
-                return `<button type="button" role="radio" aria-checked="${currentColor === k}" class="sw ${currentColor === k ? 'on' : ''}" style="--c:${hex};width:24px;height:24px" data-a="plinkSetColor" data-color="${k}" aria-label="${k}">${currentColor === k ? ic('check', 12) : ''}</button>`;
+                return `<button type="button" role="radio" aria-checked="${currentColor === k}" class="sw ${currentColor === k ? 'on' : ''}" style="--c:${hex};width:26px;height:26px" data-a="plinkSetColor" data-color="${k}" aria-label="${k}">${currentColor === k ? ic('check', 13) : ''}</button>`;
               }).join('')}
             </div>
           </div>

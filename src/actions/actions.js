@@ -45,6 +45,7 @@ import {
   saveProjectToCloud,
   saveTaskToCloud,
   flushCloudSync,
+  clearCloudSyncTimer,
   deleteProjectFromCloud,
   deleteTaskFromCloud,
   deleteNoteFromCloud,
@@ -1881,6 +1882,7 @@ A.restoreProject = el => {
 };
 A.delProject = el => {
   const p = proj(el.dataset.id);
+  if (!p) return;
   S.ui.pop = null;
   const n = tasksOf(p.id).length;
   confirmDlg({
@@ -1889,24 +1891,44 @@ A.delProject = el => {
     ok: 'Delete project',
     danger: true,
     typeName: p.name,
-    run: () => {
+    run: async () => {
       const snap = snapshot();
-      if (
-        mutate(() => {
-          const ids = tasksOf(p.id).map(t => t.id);
-          D()
-            .tasks.filter(t => t.project === p.id)
-            .forEach(t => ids.push(t.id));
-          deleteTasks(ids);
-          D().projects = D().projects.filter(x => x !== p);
-          D().projOrder = D().projOrder.filter(x => x !== p.id);
-          D().files = D().files.filter(f => f.project !== p.id);
-          deleteProjectFromCloud(p.id);
-        })
-      ) {
-        if (S.ui.route === 'project' && S.ui.params.id === p.id) go('projects');
-        toast(`Deleted ${p.name}`, { action: 'Undo', onAction: () => restore(snap) });
+      const projId = p.id;
+      const projName = p.name;
+
+      // 1. Batalkan pending sync agar tidak re-upsert project lama
+      clearCloudSyncTimer();
+
+      // 2. Tandai di deletedProjects agar tidak pernah muncul lagi jika fetch dari cloud
+      D().deletedProjects = D().deletedProjects || [];
+      if (!D().deletedProjects.includes(projId)) {
+        D().deletedProjects.push(projId);
       }
+
+      // 3. Hapus tasks terkait di lokal
+      const ids = tasksOf(projId).map(t => t.id);
+      D()
+        .tasks.filter(t => t.project === projId)
+        .forEach(t => ids.push(t.id));
+      deleteTasks(ids);
+
+      // 4. Hapus project, relasi, dan aktivitas di lokal
+      D().projects = (D().projects || []).filter(x => x.id !== projId);
+      D().projOrder = (D().projOrder || []).filter(x => x !== projId);
+      D().files = (D().files || []).filter(f => f.project !== projId);
+      D().activity = (D().activity || []).filter(a => a.project !== projId && a.project_id !== projId);
+
+      // 5. Simpan instan & sinkron ke localStorage
+      save(true);
+      render();
+
+      if (S.ui.route === 'project' && S.ui.params.id === projId) {
+        go('projects');
+      }
+      toast(`Deleted ${projName}`, { action: 'Undo', onAction: () => restore(snap) });
+
+      // 6. Hapus permanen di Supabase Cloud (tuntas dengan await)
+      await deleteProjectFromCloud(projId);
     },
   });
 };
@@ -2352,7 +2374,7 @@ A.closeModalBg = (el, e) => {
 };
 A.confirmOk = () => {
   const m = S.ui.modals[S.ui.modals.length - 1];
-  if (m.typeName && S.ui.confirmText !== m.typeName) return;
+  if (m.typeName && (S.ui.confirmText || '').trim().toLowerCase() !== m.typeName.trim().toLowerCase()) return;
   S.ui.modals.pop();
   S.ui.confirmText = '';
   render();
@@ -2362,7 +2384,10 @@ IN.confirmText = el => {
   S.ui.confirmText = el.value;
   const m = S.ui.modals[S.ui.modals.length - 1];
   const b = $('.modal:last-of-type [data-a="confirmOk"]') || $$('[data-a="confirmOk"]').pop();
-  if (b) b.disabled = el.value !== m.typeName;
+  if (b && m) {
+    const isMatch = !m.typeName || el.value.trim().toLowerCase() === m.typeName.trim().toLowerCase();
+    b.disabled = !isMatch;
+  }
 };
 A.promptSubmit = () => {
   const m = S.ui.modals[S.ui.modals.length - 1];

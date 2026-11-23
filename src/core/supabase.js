@@ -612,13 +612,33 @@ export async function fetchAllUserData(userId) {
 }
 
 /**
- * Hapus Proyek di Supabase
+ * Hapus Proyek di Supabase beserta tasks dan activity terkait untuk mencegah foreign key violation
  */
 export async function deleteProjectFromCloud(projectId) {
-  if (!isSupabaseConfigured) return;
-  const user = await getCurrentUser();
-  if (!user) return;
-  return await supabase.from('projects').delete().eq('id', String(projectId)).eq('user_id', user.id);
+  if (!isSupabaseConfigured || !projectId) return;
+  try {
+    const user = await getCurrentUser();
+    if (!user) return;
+    const pidStr = String(projectId);
+
+    // 1. Hapus tasks terkait di Supabase
+    await supabase.from('tasks').delete().eq('project_id', pidStr).eq('user_id', user.id);
+
+    // 2. Hapus activity terkait di Supabase
+    await supabase.from('activity').delete().eq('project_id', pidStr).eq('user_id', user.id);
+
+    // 3. Hapus project di Supabase
+    const { error } = await supabase.from('projects').delete().eq('id', pidStr).eq('user_id', user.id);
+    if (error) {
+      console.warn('[Supabase] Warning saat delete project dengan user_id:', error);
+      const fallback = await supabase.from('projects').delete().eq('id', pidStr);
+      if (fallback.error) {
+        console.error('[Supabase] Fallback delete project gagal:', fallback.error);
+      }
+    }
+  } catch (err) {
+    console.error('[Supabase] Gagal menghapus proyek dari cloud:', err);
+  }
 }
 
 /**
@@ -718,6 +738,12 @@ export async function flushCloudSync(data = null, prefs = null) {
 /**
  * Jadwalkan sinkronisasi debounced (200ms) ke Supabase
  */
+export function clearCloudSyncTimer() {
+  clearTimeout(_cloudSyncT);
+  _pendingData = null;
+  _pendingPrefs = null;
+}
+
 export function scheduleCloudSync(data, prefs = null) {
   if (!isSupabaseConfigured || !data) return;
   _pendingData = data;

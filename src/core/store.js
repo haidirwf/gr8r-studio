@@ -1,7 +1,7 @@
 /* ---------- store ---------- */
 import { TODAY, diffD, iso, parse, uid } from './utils.js';
 import { PCOLORS, TASK_COLORS, TEAMS_SEED } from './constants.js';
-import { scheduleCloudSync, saveActivityToCloud } from './supabase.js';
+import { scheduleCloudSync, saveActivityToCloud, deleteProjectFromCloud } from './supabase.js';
 
 export const STORE_KEY = 'gr8r.v5';
 export const DEFAULT_PREFS = {
@@ -62,6 +62,7 @@ export function createEmptyDataset(user = null) {
     files: [],
     events: [],
     notes: [],
+    deletedProjects: [],
     projOrder: [],
     savedViews: [],
     recentSearches: [],
@@ -151,6 +152,9 @@ export const S = {
 if (S.data && !S.data.notes) {
   S.data.notes = [];
 }
+if (S.data && !S.data.deletedProjects) {
+  S.data.deletedProjects = [];
+}
 if (S.data?.projects) {
   S.data.projects.forEach(p => {
     if (!p.links) p.links = [];
@@ -203,8 +207,11 @@ export function applyUserSession(user, cloudData = null) {
   if (cloudData) {
     // Jika cloudData memiliki data, gunakan data cloud.
     // Jika cloudData kosong namun data lokal memiliki proyek/tugas pengguna, pertahankan & sync ke cloud.
+    const deletedSet = new Set(S.data?.deletedProjects || []);
     if (cloudData.projects && cloudData.projects.length) {
-      S.data.projects = cloudData.projects;
+      S.data.projects = cloudData.projects.filter(p => !deletedSet.has(p.id));
+      const staleInCloud = cloudData.projects.filter(p => deletedSet.has(p.id));
+      staleInCloud.forEach(p => deleteProjectFromCloud(p.id));
     } else if (S.data.projects && S.data.projects.length) {
       scheduleCloudSync(S.data, S.prefs);
     } else {
@@ -252,9 +259,9 @@ export function clearUserSession() {
 }
 
 export let _saveT;
-export function save() {
+export function save(immediate = false) {
   clearTimeout(_saveT);
-  _saveT = setTimeout(() => {
+  const doSave = () => {
     try {
       localStorage.setItem(
         STORE_KEY,
@@ -264,7 +271,12 @@ export function save() {
     } catch {
       /* storage full or blocked: keep working in memory */
     }
-  }, 100);
+  };
+  if (immediate) {
+    doSave();
+  } else {
+    _saveT = setTimeout(doSave, 100);
+  }
 }
 
 /* ---------- lookups ---------- */

@@ -58,10 +58,73 @@ import { render, go, parseHash, isSyncingHash } from './shell/render.js';
 import {
   getSession,
   fetchAllUserData,
+  fetchSharedProjectData,
   onAuthStateChange,
 } from './core/supabase.js';
 
 let _sessionChecked = false;
+
+async function loadSharedProject(projectId) {
+  if (!projectId) {
+    S.ui.shared = { id: '', loading: false, error: 'not_found', owner: null, data: null };
+    render();
+    return;
+  }
+  if (S.ui.shared && S.ui.shared.id === projectId && !S.ui.shared.loading && !S.ui.shared.error && S.ui.shared.data) {
+    return;
+  }
+  S.ui.shared = { id: projectId, loading: true, error: null, owner: null, data: null };
+  render();
+
+  let res = await fetchSharedProjectData(projectId);
+  if (!res && S.data?.me) {
+    const localProj = (S.data.projects || []).find(p => p.id === projectId);
+    if (localProj) {
+      res = {
+        project: localProj,
+        tasks: (S.data.tasks || []).filter(t => t.project === projectId),
+        activity: (S.data.activity || []).filter(a => a.project === projectId),
+        owner: S.data.members?.find(m => m.id === S.data.me) || null,
+      };
+    }
+  }
+
+  if (res && res.project) {
+    const ownerMember = {
+      id: res.owner?.id || res.project.lead || 'owner',
+      name: res.owner?.name || 'Pemilik Proyek',
+      email: '',
+      role: 'Owner',
+      title: res.owner?.title || 'Pelajar',
+      c: '#5A67D8',
+      status: 'active',
+      avatar: res.owner?.avatar_url || res.owner?.avatar || '',
+    };
+    S.ui.shared = {
+      id: projectId,
+      loading: false,
+      error: null,
+      owner: ownerMember,
+      data: {
+        ws: { name: 'Gr8r Studio', url: 'share', c: '#5A67D8', brand: true },
+        me: null,
+        members: [ownerMember],
+        projects: [res.project],
+        tasks: res.tasks || [],
+        comments: [],
+        activity: res.activity || [],
+        files: [],
+        events: [],
+        savedViews: [],
+        deletedProjects: [],
+        notes: [],
+      },
+    };
+  } else {
+    S.ui.shared = { id: projectId, loading: false, error: 'not_found', owner: null, data: null };
+  }
+  render();
+}
 
 async function syncFromHash() {
   const parsed = parseHash(location.hash);
@@ -76,10 +139,24 @@ async function syncFromHash() {
       S.ui.auth = null;
     } else {
       clearUserSession();
+      if (parsed?.route === 'share') {
+        S.ui.auth = null;
+        go('share', parsed.params, { fromHash: true });
+        loadSharedProject(parsed.params.id);
+        return;
+      }
       S.ui.auth = parsed?.auth || 'login';
       render();
       return;
     }
+  }
+
+  // Rute tautan publik proyek dapat dibuka oleh siapa saja tanpa perlu login
+  if (parsed?.route === 'share') {
+    S.ui.auth = null;
+    go('share', parsed.params, { fromHash: true });
+    loadSharedProject(parsed.params.id);
+    return;
   }
 
   // Cek apakah pengguna memiliki sesi aktif
@@ -120,15 +197,27 @@ async function syncFromHash() {
   }
 
   onAuthStateChange(async (event, session) => {
+    const parsed = parseHash(location.hash);
     if (event === 'SIGNED_IN' && session?.user) {
       const cloudData = await fetchAllUserData(session.user.id);
       applyUserSession(session.user, cloudData);
       S.ui.auth = null;
-      render();
+      if (parsed?.route === 'share') {
+        go('share', parsed.params, { fromHash: true });
+        loadSharedProject(parsed.params.id);
+      } else {
+        render();
+      }
     } else if (event === 'SIGNED_OUT') {
       clearUserSession();
-      S.ui.auth = 'login';
-      render();
+      if (parsed?.route === 'share') {
+        S.ui.auth = null;
+        go('share', parsed.params, { fromHash: true });
+        loadSharedProject(parsed.params.id);
+      } else {
+        S.ui.auth = 'login';
+        render();
+      }
     } else if (event === 'PASSWORD_RECOVERY') {
       S.ui.auth = 'reset';
       render();

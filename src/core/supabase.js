@@ -300,6 +300,7 @@ export function mapProjectToRow(p, userId) {
     archived_at: p.archivedAt
       ? (typeof p.archivedAt === 'number' ? new Date(p.archivedAt).toISOString() : p.archivedAt)
       : (p.archived ? new Date().toISOString() : null),
+    is_public: Boolean(p.isPublic),
     links: [
       ...links,
       ...(p.announce ? [{ id: '__announce_meta__', type: '__announce_meta__', label: '__announce_meta__', url: p.announce }] : []),
@@ -348,6 +349,7 @@ export function mapRowToProject(row) {
     fav: Boolean(row.fav),
     archived: Boolean(row.archived),
     archivedAt: row.archived_at ? new Date(row.archived_at).getTime() : null,
+    isPublic: Boolean(row.is_public),
     links: Array.isArray(row.links)
       ? row.links.filter(l => !['__tags_meta__', '__image_meta__', '__announce_meta__'].includes(l.type))
       : [],
@@ -365,12 +367,19 @@ export function mapRowToProject(row) {
  */
 async function upsertProjectsWithFallback(rows) {
   const { error } = await supabase.from('projects').upsert(rows);
-  if (error && (error.code === '42703' || String(error.message).includes('tags') || String(error.message).includes('image'))) {
+  if (
+    error &&
+    (error.code === '42703' ||
+      String(error.message).includes('tags') ||
+      String(error.message).includes('image') ||
+      String(error.message).includes('is_public'))
+  ) {
     const fallbackRows = rows.map(r => {
       const copy = { ...r };
       const tags = copy.tags || [];
       delete copy.tags;
       delete copy.image;
+      delete copy.is_public;
       const linksWithoutMeta = (copy.links || []).filter(l => l.type !== '__tags_meta__');
       if (tags.length) {
         linksWithoutMeta.push({ id: '__tags__', type: '__tags_meta__', label: 'tags', url: JSON.stringify(tags) });
@@ -607,6 +616,40 @@ export async function fetchAllUserData(userId) {
     };
   } catch (err) {
     console.error('[Supabase] Gagal mengambil data pengguna:', err);
+    return null;
+  }
+}
+
+/**
+ * Tarik data proyek publik (shared) tanpa memerlukan login/registrasi
+ */
+export async function fetchSharedProjectData(projectId) {
+  if (!isSupabaseConfigured || !projectId || !isUuid(projectId)) return null;
+
+  try {
+    const { data: projRow, error: projErr } = await supabase
+      .from('projects')
+      .select('*')
+      .eq('id', projectId)
+      .eq('is_public', true)
+      .maybeSingle();
+
+    if (projErr || !projRow) return null;
+
+    const [taskRes, actRes, ownerRes] = await Promise.all([
+      supabase.from('tasks').select('*').eq('project_id', projectId).order('created_at', { ascending: true }),
+      supabase.from('activity').select('*').eq('project_id', projectId).order('created_at', { ascending: false }).limit(100),
+      supabase.from('profiles').select('id, name, avatar_url, title').eq('id', projRow.user_id).maybeSingle(),
+    ]);
+
+    return {
+      project: mapRowToProject(projRow),
+      tasks: (taskRes.data || []).map(mapRowToTask),
+      activity: (actRes.data || []).map(mapRowToActivity),
+      owner: ownerRes.data || null,
+    };
+  } catch (err) {
+    console.error('[Supabase] Gagal mengambil proyek publik:', err);
     return null;
   }
 }

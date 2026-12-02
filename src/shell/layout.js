@@ -2,7 +2,7 @@
 import { MOD, esc } from '../core/utils.js';
 import { ic, wsLogo } from '../core/icons.js';
 import { PSTAT } from '../core/constants.js';
-import { D, S, mem, pColor, proj, team, visibleProjects } from '../core/store.js';
+import { D, S, isSharedView, mem, pColor, proj, team, visibleProjects } from '../core/store.js';
 import { av } from '../ui/helpers.js';
 import { ROUTE_NAMES } from './render.js';
 import { skeleton } from './skeletons.js';
@@ -26,7 +26,43 @@ import { pageStates, pageSystem } from '../pages/design-system.js';
 import { pageArchive } from '../features/archive.js';
 import { pageNotes } from '../pages/notes.js';
 
+export function renderSharedTopbar() {
+  const shared = S.ui.shared;
+  const p = shared?.data?.projects?.[0];
+  const owner = shared?.owner;
+  const isLoggedIn = Boolean(S.data?.me);
+  return `<header class="topbar shared-topbar">
+    <div class="row" style="gap:8px;min-width:0">
+      <div class="ws-logo brand" style="width:24px;height:24px;font-size:11px">G</div>
+      <span style="font-weight:600;font-size:13.5px;color:var(--text)">Gr8r Studio</span>
+      ${p ? `<span class="faint">/</span><span class="trunc" style="font-weight:500;font-size:13px;color:var(--text-2);max-width:240px">${esc(p.name)}</span>` : ''}
+      <span class="badge" style="font-size:11px;padding:2px 8px;gap:4px">${ic('eye', 11)}Hanya Baca</span>
+    </div>
+    <span class="sp"></span>
+    <div class="row" style="gap:8px">
+      ${owner ? `<span class="faint hide-m" style="font-size:12px">Oleh <b style="color:var(--text-2);font-weight:500">${esc(owner.name)}</b></span>` : ''}
+      ${
+        isLoggedIn
+          ? `<button class="btn btn-secondary btn-sm" data-a="exitShare">${ic('arrow-left', 13)}<span>Kembali ke Workspace</span></button>`
+          : `<button class="btn btn-secondary btn-sm" data-a="goAuth" data-auth="login">Masuk</button><button class="btn btn-primary btn-sm" data-a="goAuth" data-auth="signup">Daftar Gratis</button>`
+      }
+    </div>
+  </header>`;
+}
+
+export function renderSharedShell() {
+  const u = S.ui;
+  const isLoading = Boolean(u.shared?.loading);
+  return `<button class="skip" data-a="skipToContent">Skip to content</button><div class="shell shared-shell ${u.fx.tabs ? 'fx-tabs' : ''}">
+    <main class="main" id="main">
+      ${renderSharedTopbar()}
+      <div class="content ${u.fx.route ? 'fx-route' : ''}" id="main-content" tabindex="-1" data-keep="c:${u.route}:${u.params.id || ''}:${u.params.tab || ''}">${isLoading ? skeleton() : renderPage()}</div>
+    </main>
+  </div>`;
+}
+
 export function renderShell() {
+  if (isSharedView()) return renderSharedShell();
   const u = S.ui;
   return `<button class="skip" data-a="skipToContent">Skip to content</button><div class="shell ${u.collapsed ? 'collapsed' : ''} ${u.mnav ? 'mnav' : ''} ${u.fx.tabs ? 'fx-tabs' : ''}">
     ${renderSidebar()}
@@ -52,6 +88,7 @@ export function renderPage() {
       overview: pageOverview,
       projects: pageProjects,
       project: pageProject,
+      share: pageProject,
       tasks: pageTasks,
       calendar: pageWsCalendar,
       timeline: pageWsTimeline,

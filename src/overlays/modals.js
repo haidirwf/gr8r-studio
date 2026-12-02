@@ -2,7 +2,7 @@
 import { $$, MOD, TODAY, ago, diffD, esc, fmtDate, parse } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { LINK_ICONS, PCOLORS, PICONS, PR, PROJECT_TAGS, ST, TASK_COLORS } from '../core/constants.js';
-import { D, S, mem, pColor, proj, task, teamsList } from '../core/store.js';
+import { D, S, isSharedView, mem, pColor, proj, task, teamsList } from '../core/store.js';
 import { FT, av, filePrev, lbl, pIcon, prIcon, prPill, stIcon, stPill } from '../ui/helpers.js';
 import { focusKey, render } from '../shell/render.js';
 import { teamModal } from '../features/teams.js';
@@ -256,6 +256,31 @@ export function quickTaskModal(m, H) {
   const t = task(m.id);
   if (!t) return `${H('Tugas')}<div class="modal-b" style="padding:16px 20px"><div class="cal-agenda-empty">Tugas tidak ditemukan.</div></div>`;
   const p = proj(t.project);
+  if (isSharedView()) {
+    return `${H(p ? esc(p.name) : 'Tugas', t.key ? `<span class="mono">${esc(t.key)}</span>` : '')}
+    <div class="modal-b" style="gap:14px;padding:16px 20px">
+      <div style="font-size:17px;font-weight:600;line-height:1.4;color:var(--text)">${esc(t.title)}</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+        <span class="pillbtn bordered" style="cursor:default;display:inline-flex;align-items:center;gap:6px">${stIcon(t.status)}<span>${ST[t.status].name}</span></span>
+        <span class="pillbtn bordered ${t.priority === 'none' ? 'empty' : ''}" style="cursor:default;display:inline-flex;align-items:center;gap:6px">${prIcon(t.priority, 13)}<span>${PR[t.priority || 'none'].name}</span></span>
+        ${t.due ? `<span class="pillbtn bordered num ${t.status !== 'done' && diffD(parse(t.due), TODAY) < 0 ? 'over' : ''}" style="cursor:default;display:inline-flex;align-items:center;gap:6px">${ic('calendar', 13)}<span>${fmtDate(t.due, true)}</span></span>` : ''}
+      </div>
+      ${t.labels && t.labels.length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${t.labels.map(lbl).join('')}</div>` : ''}
+      ${t.desc ? `<div style="font-size:13.5px;line-height:1.6;color:var(--text-2);white-space:pre-wrap;background:var(--sunken);padding:10px 12px;border-radius:8px;border:1px solid var(--border)">${esc(t.desc)}</div>` : '<div class="faint" style="font-size:13px">Tidak ada deskripsi.</div>'}
+      ${
+        t.subtasks && t.subtasks.length
+          ? `<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--divider);padding-top:10px">
+              <span style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em">Subtugas (${t.subtasks.filter(s => s.done).length}/${t.subtasks.length})</span>
+              ${t.subtasks.map(s => `<div class="row" style="gap:8px;font-size:13px;color:${s.done ? 'var(--text-3)' : 'var(--text)'};text-decoration:${s.done ? 'line-through' : 'none'}">${ic(s.done ? 'circle-check' : 'circle', 14)}<span>${esc(s.title)}</span></div>`).join('')}
+            </div>`
+          : ''
+      }
+    </div>
+    <div class="modal-f">
+      <span class="sp"></span>
+      <button class="btn btn-primary btn-sm" data-a="closeModal">Tutup</button>
+    </div>`;
+  }
   return `${H(p ? esc(p.name) : 'Pengingat Pribadi', t.key ? `<span class="mono">${esc(t.key)}</span>` : '')}
   <div class="modal-b" style="gap:14px;padding:16px 20px">
     <div class="field" style="margin-bottom:0">
@@ -402,9 +427,28 @@ export function shareModal(m, H) {
   const p = proj(m.id);
   p.perms = p.perms || {};
   p.access = p.access || 'workspace';
-  return `${H(`Share “${esc(p.name)}”`)}
+  const shareUrl = `https://idalplan.vercel.app/#/share/${p.id}`;
+  const isPublic = Boolean(p.isPublic);
+  return `${H(`Bagikan “${esc(p.name)}”`)}
   <div class="modal-b">
-    <form class="row" style="gap:6px" data-submit="shareInvite"><div class="grow"><label class="sr" for="share-in">Invite by email</label><input class="input" id="share-in" placeholder="Add people by name or email" value="${esc(S.ui.shareQ || '')}" data-in="shareQ" autofocus></div>
+    <div style="border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:var(--sunken);display:flex;flex-direction:column;gap:10px">
+      <div class="row" style="gap:10px;align-items:center">
+        <span class="ftype" style="--c:${isPublic ? 'var(--green)' : 'var(--text-3)'}">${ic(isPublic ? 'globe' : 'lock', 15)}</span>
+        <div class="grow">
+          <div style="font-weight:600;font-size:13px">Tautan Publik (Tanpa Login)</div>
+          <div class="faint" style="font-size:11.5px">${isPublic ? 'Siapa saja dengan tautan ini bisa membuka & melihat proyek tanpa daftar/login.' : 'Aktifkan agar orang lain dapat membuka proyek ini melalui tautan.'}</div>
+        </div>
+        <button type="button" class="btn btn-sm ${isPublic ? 'btn-primary' : 'btn-secondary'}" data-a="togglePublicShare" data-id="${p.id}">
+          ${isPublic ? 'Aktif' : 'Aktifkan'}
+        </button>
+      </div>
+      <div class="row" style="gap:6px">
+        <input class="input" id="share-public-url" value="${esc(shareUrl)}" readonly style="font-size:12px;height:32px;color:var(--text-2)" onclick="this.select()">
+        <button type="button" class="btn btn-secondary btn-sm" data-a="copyShareLink" data-id="${p.id}">${ic('copy', 13)}Salin</button>
+        ${isPublic ? `<a class="btn btn-ghost btn-sm" href="#/share/${p.id}" target="_blank" rel="noopener noreferrer" title="Buka di tab baru">${ic('external-link', 13)}</a>` : ''}
+      </div>
+    </div>
+    <form class="row" style="gap:6px" data-submit="shareInvite"><div class="grow"><label class="sr" for="share-in">Invite by email</label><input class="input" id="share-in" placeholder="Add people by name or email" value="${esc(S.ui.shareQ || '')}" data-in="shareQ"></div>
       <select class="select" id="share-perm" style="width:132px" aria-label="Permission">${PERMS.map(x => `<option ${x === 'Can edit' ? 'selected' : ''}>${x}</option>`).join('')}</select>
       <button class="btn btn-primary" data-a="shareInvite" type="button">Invite</button></form>
     ${
@@ -437,7 +481,7 @@ export function shareModal(m, H) {
     <div style="border-top:1px solid var(--divider);padding-top:12px"><div class="eyebrow" style="margin-bottom:8px">General access</div>
       <div class="row" style="gap:10px"><span class="ftype" style="--c:var(--text-2)">${ic(p.access === 'private' ? 'lock' : 'building-2', 14)}</span><div class="grow"><select class="select" style="height:28px;width:auto;border-color:transparent;padding-left:4px;font-weight:500" data-in="shareAccess" data-id="${p.id}" aria-label="General access"><option value="private" ${p.access === 'private' ? 'selected' : ''}>Only people invited</option><option value="workspace" ${p.access === 'workspace' ? 'selected' : ''}>Everyone at ${esc(D().ws.name)}</option></select><div class="faint" style="font-size:11.5px;padding-left:4px">${p.access === 'private' ? 'Only people listed above can open this project.' : 'Anyone in the workspace can view and comment.'}</div></div></div></div>
   </div>
-  <div class="modal-f"><button class="btn btn-secondary" data-a="copyLink" data-pid="${p.id}">${ic('link', 14)}Copy link</button><span class="sp"></span><button class="btn btn-primary" data-a="closeModal">Done</button></div>`;
+  <div class="modal-f"><button class="btn btn-secondary" data-a="copyShareLink" data-id="${p.id}">${ic('link', 14)}Salin Tautan Publik</button><span class="sp"></span><button class="btn btn-primary" data-a="closeModal">Selesai</button></div>`;
 }
 export function inviteModal(m, H) {
   const err = S.ui.errors.invite;

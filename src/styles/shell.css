@@ -16,6 +16,12 @@
 .shell.collapsed {
   grid-template-columns: 52px minmax(0, 1fr);
 }
+.shell.shared-shell {
+  grid-template-columns: minmax(0, 1fr);
+}
+.shared-topbar {
+  padding-inline: 18px;
+}
 .side-scrim {
   display: none;
 }

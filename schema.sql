@@ -40,6 +40,7 @@ create table if not exists public.projects (
   fav boolean default false not null,
   archived boolean default false not null,
   archived_at timestamptz,
+  is_public boolean default false not null,
   tags text[] default '{}'::text[] not null,
   links jsonb default '[]'::jsonb not null,
   milestones jsonb default '[]'::jsonb not null,
@@ -52,6 +53,7 @@ alter table public.projects add column if not exists archived boolean default fa
 alter table public.projects add column if not exists archived_at timestamptz;
 alter table public.projects add column if not exists tags text[] default '{}'::text[] not null;
 alter table public.projects add column if not exists image text;
+alter table public.projects add column if not exists is_public boolean default false not null;
 
 -- ------------------------------------------------------------------------------
 -- 3. TABEL: TASKS
@@ -123,6 +125,7 @@ create index if not exists idx_projects_user_id on public.projects(user_id);
 create index if not exists idx_projects_category on public.projects(category);
 create index if not exists idx_projects_due on public.projects(due);
 create index if not exists idx_projects_archived on public.projects(archived);
+create index if not exists idx_projects_is_public on public.projects(is_public) where is_public = true;
 create index if not exists idx_projects_tags on public.projects using gin(tags);
 
 create index if not exists idx_tasks_user_id on public.tasks(user_id);
@@ -150,6 +153,14 @@ alter table public.activity enable row level security;
 drop policy if exists "Users can view own profile" on public.profiles;
 create policy "Users can view own profile" on public.profiles for select using (auth.uid() = id);
 
+drop policy if exists "Public can view profiles of shared project owners" on public.profiles;
+create policy "Public can view profiles of shared project owners" on public.profiles for select using (
+  exists (
+    select 1 from public.projects p
+    where p.user_id = profiles.id and p.is_public = true
+  )
+);
+
 drop policy if exists "Users can insert own profile" on public.profiles;
 create policy "Users can insert own profile" on public.profiles for insert with check (auth.uid() = id);
 
@@ -163,6 +174,9 @@ create policy "Users can delete own profile" on public.profiles for delete using
 drop policy if exists "Users can view own projects" on public.projects;
 create policy "Users can view own projects" on public.projects for select using (auth.uid() = user_id);
 
+drop policy if exists "Public can view shared projects" on public.projects;
+create policy "Public can view shared projects" on public.projects for select using (is_public = true);
+
 drop policy if exists "Users can insert own projects" on public.projects;
 create policy "Users can insert own projects" on public.projects for insert with check (auth.uid() = user_id);
 
@@ -175,6 +189,14 @@ create policy "Users can delete own projects" on public.projects for delete usin
 -- TASKS
 drop policy if exists "Users can view own tasks" on public.tasks;
 create policy "Users can view own tasks" on public.tasks for select using (auth.uid() = user_id);
+
+drop policy if exists "Public can view tasks of shared projects" on public.tasks;
+create policy "Public can view tasks of shared projects" on public.tasks for select using (
+  exists (
+    select 1 from public.projects p
+    where p.id = tasks.project_id and p.is_public = true
+  )
+);
 
 drop policy if exists "Users can insert own tasks" on public.tasks;
 create policy "Users can insert own tasks" on public.tasks for insert with check (auth.uid() = user_id);
@@ -201,6 +223,14 @@ create policy "Users can delete own notes" on public.notes for delete using (aut
 -- ACTIVITY
 drop policy if exists "Users can view own activity" on public.activity;
 create policy "Users can view own activity" on public.activity for select using (auth.uid() = user_id);
+
+drop policy if exists "Public can view activity of shared projects" on public.activity;
+create policy "Public can view activity of shared projects" on public.activity for select using (
+  exists (
+    select 1 from public.projects p
+    where p.id::text = activity.project_id and p.is_public = true
+  )
+);
 
 drop policy if exists "Users can insert own activity" on public.activity;
 create policy "Users can insert own activity" on public.activity for insert with check (auth.uid() = user_id);

@@ -517,17 +517,24 @@ A.copyLink = el => {
   S.ui.pop = null;
   render();
   const d = el.dataset;
+  const targetProj = d.pid ? proj(d.pid) : d.id && proj(d.id) ? proj(d.id) : null;
+  if (targetProj) {
+    if (!targetProj.isPublic) {
+      mutate(() => {
+        targetProj.isPublic = true;
+      });
+      saveProjectToCloud(targetProj);
+    }
+    copy(`https://idalplan.vercel.app/#/share/${targetProj.id}`, 'Tautan publik disalin ke clipboard');
+    return;
+  }
   const path =
     d.id && task(d.id)
       ? `task/${task(d.id).key}`
-      : d.pid
-        ? `project/${proj(d.pid).key.toLowerCase()}`
-        : d.fid
-          ? `file/${d.fid}`
-          : d.id && proj(d.id)
-            ? `project/${proj(d.id).key.toLowerCase()}`
-            : '';
-  copy(`https://gr8rstudio.com/${D().ws.url}/${path}`);
+      : d.fid
+        ? `file/${d.fid}`
+        : '';
+  copy(`https://idalplan.vercel.app/${path}`);
 };
 A.copyText = el => copy(el.dataset.text, 'Copied to clipboard');
 A.copyEmail = el => {
@@ -1992,6 +1999,38 @@ IN.shareAccess = el => {
   mutate(() => {
     p.access = el.value;
   });
+};
+A.togglePublicShare = el => {
+  const p = proj(el.dataset.id);
+  if (!p) return;
+  const nextVal = !p.isPublic;
+  mutate(() => {
+    p.isPublic = nextVal;
+  });
+  saveProjectToCloud(p);
+  toast(nextVal ? 'Tautan publik diaktifkan. Siapa saja bisa membuka tanpa login.' : 'Tautan publik dinonaktifkan.');
+};
+A.copyShareLink = el => {
+  const p = proj(el.dataset.id);
+  if (!p) return;
+  if (!p.isPublic) {
+    mutate(() => {
+      p.isPublic = true;
+    });
+    saveProjectToCloud(p);
+  }
+  copy(`https://idalplan.vercel.app/#/share/${p.id}`, 'Tautan publik disalin! Orang lain bisa buka tanpa login.');
+};
+A.goAuth = el => {
+  const mode = el.dataset.auth || 'login';
+  S.ui.shared = null;
+  S.ui.auth = mode;
+  location.hash = `#/${mode}`;
+  render();
+};
+A.exitShare = () => {
+  S.ui.shared = null;
+  go(S.prefs.home || 'projects');
 };
 A.invite = () => {
   S.ui.inviteDraft = '';

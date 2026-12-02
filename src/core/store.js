@@ -146,6 +146,7 @@ export const S = {
     drafts: {},
     noteDraft: { active: false, title: '', content: '', color: 'default', pinned: false },
     noteSearch: '',
+    shared: null,
   },
 };
 
@@ -260,6 +261,7 @@ export function clearUserSession() {
 
 export let _saveT;
 export function save(immediate = false) {
+  if (isSharedView()) return;
   clearTimeout(_saveT);
   const doSave = () => {
     try {
@@ -280,7 +282,8 @@ export function save(immediate = false) {
 }
 
 /* ---------- lookups ---------- */
-export const D = () => S.data;
+export const isSharedView = () => S.ui.route === 'share';
+export const D = () => (isSharedView() && S.ui.shared?.data ? S.ui.shared.data : S.data);
 export const me = () =>
   D().members?.find(m => m.id === D().me) ||
   D().members?.[0] || {
@@ -308,7 +311,7 @@ export const taskColor = t => {
 export const visibleProjects = () =>
   (D().projects || [])
     .filter(p => !p.archived);
-export const canSee = p => !p || !p.private || (p.members && p.members.includes(D().me)) || p.lead === D().me;
+export const canSee = p => !p || !p.private || (isSharedView() && p.isPublic) || (p.members && p.members.includes(D().me)) || p.lead === D().me;
 export const tasksOf = pid => (D().tasks || []).filter(t => t.project === pid && !t.archived);
 export const allTasks = () => (D().tasks || []).filter(t => !t.archived && canSee(proj(t.project)));
 export const isOver = t => t.due && t.status !== 'done' && diffD(parse(t.due), TODAY) < 0;

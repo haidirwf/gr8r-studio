@@ -2,7 +2,7 @@
    SHELL: render loop, router, sidebar, topbar, skeletons, filter engine
    ===================================================================== */
 import { $, $$ } from '../core/utils.js';
-import { D, S, mem, proj, team } from '../core/store.js';
+import { D, S, isSharedView, mem, proj, team } from '../core/store.js';
 import { applyPrefs } from '../core/theme.js';
 import { enhanceSelects, selectMenu } from '../ui/select.js';
 import { renderShell } from './layout.js';
@@ -23,6 +23,7 @@ export const ROUTE_NAMES = {
   search: 'Search',
   overview: 'Overview',
   projects: 'Projects',
+  share: 'Shared Project',
   tasks: 'Tasks',
   calendar: 'Calendar',
   timeline: 'Timeline',
@@ -46,6 +47,7 @@ export const ROUTE_ICONS = {
   search: 'search',
   overview: 'layout-dashboard',
   projects: 'folder-kanban',
+  share: 'share-2',
   tasks: 'list-checks',
   calendar: 'calendar',
   timeline: 'chart-gantt',
@@ -61,10 +63,10 @@ export const ROUTE_ICONS = {
 
 export function routeToHash(route, params = {}) {
   if (S.ui.auth) return `#/${S.ui.auth}`;
-  if (route === 'project') {
+  if (route === 'project' || route === 'share') {
     const id = params.id || '';
     const tab = params.tab || S.prefs.defaultTab || 'overview';
-    return `#/project/${id}/${tab}`;
+    return `#/${route}/${id}/${tab}`;
   }
   if (params.id) {
     return `#/${route}/${params.id}`;
@@ -82,9 +84,9 @@ export function parseHash(hashStr) {
   }
   let r = parts[0];
   if (r === 'mytasks') r = 'calendar';
-  if (r === 'project') {
+  if (r === 'project' || r === 'share') {
     return {
-      route: 'project',
+      route: r,
       params: { id: parts[1] || '', tab: parts[2] || S.prefs.defaultTab || 'overview' },
     };
   }
@@ -100,7 +102,10 @@ export const isSyncingHash = () => _syncingHash;
 
 export function go(route, params = {}, opt = {}) {
   if (route === 'mytasks') route = 'calendar';
-  if (route === 'project' && !params.tab) params.tab = S.prefs.defaultTab || 'overview';
+  if (isSharedView() && route === 'project' && params.id === S.ui.shared?.id) {
+    route = 'share';
+  }
+  if ((route === 'project' || route === 'share') && !params.tab) params.tab = S.prefs.defaultTab || 'overview';
   if (!opt.back) S.ui.history.push({ route: S.ui.route, params: S.ui.params });
   const same = S.ui.route === route && JSON.stringify(S.ui.params) === JSON.stringify(params);
   S.ui.route = route;
@@ -169,7 +174,7 @@ export function pageTitle() {
   const u = S.ui;
   if (u.auth) return 'Gr8r Studio';
   let t = ROUTE_NAMES[u.route] || 'Not found';
-  if (u.route === 'project' && proj(u.params.id)) t = `${(PTABS.find(x => x[0] === u.params.tab) || [0, 'Saved view'])[1]} · ${proj(u.params.id).name}`;
+  if ((u.route === 'project' || u.route === 'share') && proj(u.params.id)) t = `${(PTABS.find(x => x[0] === u.params.tab) || [0, 'Saved view'])[1]} · ${proj(u.params.id).name}`;
   if (u.route === 'member' && mem(u.params.id)) t = mem(u.params.id).name;
   if (u.route === 'team' && team(u.params.id)) t = team(u.params.id).name;
   return `${t} · ${D().ws.name}`;

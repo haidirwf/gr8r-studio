@@ -49,6 +49,6 @@ export function pageMyTasks() {
         .join('')}</div>
       <button class="btn btn-primary" data-a="newTask" data-assignee="${D().me}">${ic('plus', 14)}New task</button></div></div>
     ${viewToolbar(key, { group: false })}
-    ${mode === 'calendar' ? calendarHtml(mine, { key: 'my' }) : `<div class="list-wrap">${listHtml(groups, key, { cols: ['project', 'status', 'priority', 'due'], complete: true, drag: false, keepEmpty: true })}</div>`}
+    ${mode === 'calendar' ? calendarHtml(mine, { key: 'my' }) : `<div class="list-wrap">${listHtml(groups, key, { cols: ['project', 'status', 'due'], complete: true, drag: false, keepEmpty: true })}</div>`}
   </div>`;
 }

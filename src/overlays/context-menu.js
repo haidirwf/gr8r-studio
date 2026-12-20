@@ -18,7 +18,6 @@ export function ctxMenu(p) {
       sep +
       I('ctxStatus', 'circle-dot', 'Ubah Status…') +
       I('ctxAssign', 'user', 'Tugaskan ke…') +
-      I('ctxPrio', 'signal-high', 'Ubah Prioritas…') +
       I('ctxMove', 'folder-input', 'Pindahkan ke Proyek…') +
       I('ctxTaskColor', 'palette', 'Ganti Warna Tugas…') +
       sep +
@@ -55,9 +54,7 @@ export function ctxMenu(p) {
     return (
       `<div class="mh" style="font-weight:600;font-size:12px;color:var(--text)">${fmtDate(ds, true)}</div>` +
       I('newCalTask', 'plus', 'Tugas Baru pada Tanggal Ini') +
-      I('newCalProject', 'folder-plus', 'Proyek Baru (Deadline Tanggal Ini)') +
-      sep +
-      I('selectCalDay', 'calendar', 'Lihat Agenda Tanggal Ini')
+      I('newCalProject', 'folder-plus', 'Proyek Baru (Deadline Tanggal Ini)')
     );
   }
   if (p.ctx === 'column') {
@@ -65,8 +62,7 @@ export function ctxMenu(p) {
       `<div class="mh">${ST[p.id].name}</div>` +
       I('colAdd', 'plus', 'Add task') +
       I('colCollapse', 'fold-horizontal', 'Collapse column') +
-      (p.id !== 'done' ? I('colDoneAll', 'check-check', 'Mark all as done') : I('colArchive', 'archive', 'Archive completed')) +
-      I('colSortPrio', 'arrow-down-wide-narrow', 'Sort by priority')
+      (p.id !== 'done' ? I('colDoneAll', 'check-check', 'Mark all as done') : I('colArchive', 'archive', 'Archive completed'))
     );
   }
   if (p.ctx === 'member') {
@@ -83,16 +79,6 @@ export function ctxMenu(p) {
           sep +
           I('removeMember', 'user-minus', 'Remove from workspace', 'danger')
         : '')
-    );
-  }
-  if (p.ctx === 'file') {
-    return (
-      I('previewFile', 'eye', 'Preview') +
-      I('renameFile', 'pencil', 'Rename') +
-      I('copyLink', 'link', 'Copy link') +
-      I('dupFile', 'copy', 'Duplicate') +
-      sep +
-      I('delFile', 'trash-2', 'Delete', 'danger')
     );
   }
   if (p.ctx === 'savedview') {

@@ -415,9 +415,26 @@ export function mapTaskToRow(t, userId) {
   const validStatuses = ['backlog', 'todo', 'progress', 'review', 'done'];
   const validPriorities = ['urgent', 'high', 'medium', 'low', 'none'];
   const projId = t.project && isUuid(t.project) ? t.project : null;
-  const rawLabels = Array.isArray(t.labels) ? t.labels.filter(l => !String(l).startsWith('__color:')) : [];
+  const rawLabels = Array.isArray(t.labels)
+    ? t.labels.filter(
+        l =>
+          !String(l).startsWith('__color:') &&
+          !String(l).startsWith('__time:') &&
+          !String(l).startsWith('__endTime:') &&
+          !String(l).startsWith('__recur:'),
+      )
+    : [];
   if (t.color) {
     rawLabels.push(`__color:${t.color}`);
+  }
+  if (t.time) {
+    rawLabels.push(`__time:${t.time}`);
+  }
+  if (t.endTime) {
+    rawLabels.push(`__endTime:${t.endTime}`);
+  }
+  if (t.recur && t.recur !== 'Does not repeat') {
+    rawLabels.push(`__recur:${t.recur}`);
   }
   return {
     id: String(id),
@@ -445,7 +462,19 @@ export function mapRowToTask(row) {
   const rawLabels = Array.isArray(row.labels) ? row.labels : [];
   const colorTag = rawLabels.find(l => typeof l === 'string' && l.startsWith('__color:'));
   const colorFromLabels = colorTag ? colorTag.slice(8) : null;
-  const cleanLabels = rawLabels.filter(l => !(typeof l === 'string' && l.startsWith('__color:')));
+  const timeTag = rawLabels.find(l => typeof l === 'string' && l.startsWith('__time:'));
+  const timeFromLabels = timeTag ? timeTag.slice(7) : null;
+  const endTimeTag = rawLabels.find(l => typeof l === 'string' && l.startsWith('__endTime:'));
+  const endTimeFromLabels = endTimeTag ? endTimeTag.slice(10) : null;
+  const recurTag = rawLabels.find(l => typeof l === 'string' && l.startsWith('__recur:'));
+  const recurFromLabels = recurTag ? recurTag.slice(8) : null;
+  const cleanLabels = rawLabels.filter(
+    l =>
+      !(
+        typeof l === 'string' &&
+        (l.startsWith('__color:') || l.startsWith('__time:') || l.startsWith('__endTime:') || l.startsWith('__recur:'))
+      ),
+  );
   return {
     id: row.id,
     key: `TSK-${String(row.id).slice(-4)}`,
@@ -456,6 +485,9 @@ export function mapRowToTask(row) {
     priority: row.priority || 'medium',
     due: row.due ? row.due.slice(0, 10) : null,
     start: row.start_date ? row.start_date.slice(0, 10) : null,
+    time: timeFromLabels || null,
+    endTime: endTimeFromLabels || null,
+    recur: recurFromLabels || null,
     labels: cleanLabels,
     color: row.color || colorFromLabels || null,
     subtasks: Array.isArray(row.subtasks) ? row.subtasks : [],

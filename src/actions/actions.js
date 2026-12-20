@@ -1,7 +1,7 @@
 /* =====================================================================
    ACTIONS · INPUT HANDLERS · DRAG & DROP · KEYBOARD · INIT
    ===================================================================== */
-import { $, $$, TODAY, addD, cropToWebPSquare, dOff, esc, fileToWebP, fmtDate, isUuid, iso, parse, uid, uuid } from '../core/utils.js';
+import { $, $$, TODAY, addD, cropToWebPSquare, dOff, esc, fmtDate, isUuid, iso, parse, uid, uuid } from '../core/utils.js';
 import { PR, PSTAT, ST } from '../core/constants.js';
 import {
   applyUserSession,
@@ -22,7 +22,7 @@ import {
   tasksOf,
   visibleProjects,
 } from '../core/store.js';
-import { fileType, fsize, linkMeta } from '../ui/helpers.js';
+import { linkMeta } from '../ui/helpers.js';
 import { effectiveDark } from '../core/theme.js';
 import { mutate, toast } from '../ui/toast.js';
 import { autosize, focusKey, fxSet, go, render } from '../shell/render.js';
@@ -607,6 +607,8 @@ A.editTask = el => {
     priority: t.priority,
     due: t.due,
     start: t.start,
+    time: t.time || '',
+    endTime: t.endTime || '',
     labels: [...t.labels],
     subtasks: t.subtasks.map(s => ({ ...s })),
     files: [],
@@ -631,7 +633,9 @@ A.newTask = el => {
     assignee: d.assignee || D().me,
     priority: 'medium',
     due: d.due || null,
-    start: null,
+    start: d.start || null,
+    time: d.time || '',
+    endTime: d.endTime || '',
     labels: [],
     subtasks: [],
     files: [],
@@ -652,30 +656,15 @@ IN.form = el => {
 IN.formMore = el => {
   S.ui.form.more = el.checked;
 };
-IN.formFiles = async el => {
-  const files = [...el.files];
-  for (const f of files) {
-    if (f.type && f.type.startsWith('image/')) {
-      try {
-        const webpUrl = await fileToWebP(f, 1200, 0.85);
-        const baseName = f.name.replace(/\.[^/.]+$/, '') + '.webp';
-        const estBytes = Math.round((webpUrl.length * 3) / 4);
-        S.ui.form.files.push({
-          id: uid('f'),
-          name: baseName,
-          size: fsize(estBytes),
-          type: 'img',
-          url: webpUrl,
-        });
-      } catch (err) {
-        console.error(err);
-        S.ui.form.files.push({ name: f.name, size: fsize(f.size), type: fileType(f.name) });
-      }
-    } else {
-      S.ui.form.files.push({ name: f.name, size: fsize(f.size), type: fileType(f.name) });
-    }
-  }
-  render();
+IN.quickTaskTime = el => {
+  const t = task(el.dataset.id);
+  if (!t) return;
+  const field = el.dataset.f;
+  if (field !== 'time' && field !== 'endTime') return;
+  t[field] = el.value || null;
+  t.updated = Date.now();
+  save();
+  saveTaskToCloud(t);
 };
 KEY.formAddSub = el => {
   const v = el.value.trim();
@@ -686,10 +675,6 @@ KEY.formAddSub = el => {
 };
 A.formRmSub = el => {
   S.ui.form.subtasks.splice(+el.dataset.i, 1);
-  render();
-};
-A.formRmFile = el => {
-  S.ui.form.files.splice(+el.dataset.i, 1);
   render();
 };
 A.submitTask = () => {
@@ -714,6 +699,8 @@ A.submitTask = () => {
     priority: f.priority,
     due: f.due,
     start: f.start && f.due && f.start > f.due ? f.due : f.start,
+    time: f.time || null,
+    endTime: f.endTime || null,
     labels: f.labels,
     recur: f.recur,
     subtasks: f.subtasks,
@@ -878,86 +865,6 @@ KEY.addSub = el => {
 A.expandRow = el => {
   S.ui.openTasks[el.dataset.id] = !S.ui.openTasks[el.dataset.id];
   render();
-};
-
-/* attachments */
-A.rmAttach = el => {
-  const t = task(el.dataset.id);
-  const f = t.attachments.find(a => a.id === el.dataset.aid);
-  mutate(() => {
-    t.attachments = t.attachments.filter(a => a.id !== el.dataset.aid);
-    logAct('removed a file from', t);
-  });
-  toast(`Removed ${f.name}`);
-};
-A.filePreview = el => {
-  const t = task(el.dataset.tid);
-  const f = t.attachments.find(a => a.id === el.dataset.aid);
-  openModal({ type: 'filePreview', file: f, tid: t.id });
-};
-A.previewFile = el => {
-  const f = D().files.find(x => x.id === el.dataset.id);
-  S.ui.pop = null;
-  if (f) openModal({ type: 'filePreview', file: f, tid: f.task });
-};
-export async function handleFiles(files, ctx) {
-  if (!files || !files.length) return;
-  if (S.ui.offline) {
-    toast("Upload failed — you're offline.", { kind: 'err', action: 'Try again', onAction: () => {} });
-    return;
-  }
-  S.ui.uploads = S.ui.uploads || [];
-  const fileList = [...files];
-  for (const file of fileList) {
-    let finalUrl = null;
-    let finalName = file.name;
-    let finalType = fileType(file.name);
-    let finalSize = fsize(file.size);
-
-    if (file.type && file.type.startsWith('image/')) {
-      try {
-        finalUrl = await fileToWebP(file, 1200, 0.85);
-        finalName = file.name.replace(/\.[^/.]+$/, '') + '.webp';
-        finalType = 'img';
-        const estBytes = Math.round((finalUrl.length * 3) / 4);
-        finalSize = fsize(estBytes);
-      } catch (err) {
-        console.error('WebP error:', err);
-      }
-    }
-
-    const up = { id: uid('u'), name: finalName, size: finalSize, project: ctx.project, task: ctx.task, pct: 0 };
-    S.ui.uploads.push(up);
-    const iv = setInterval(() => {
-      up.pct = Math.min(100, up.pct + 25 + Math.round(Math.random() * 25));
-      const bar = document.getElementById('upbar-' + up.id),
-        pc = document.getElementById('upct-' + up.id);
-      if (bar) bar.style.setProperty('--p', up.pct / 100);
-      if (pc) pc.textContent = up.pct + '%';
-      if (up.pct >= 100) {
-        clearInterval(iv);
-        S.ui.uploads = S.ui.uploads.filter(x => x !== up);
-        const rec = { id: uid('f'), name: up.name, type: finalType, size: up.size, url: finalUrl, by: D().me, at: Date.now() };
-        D().files.unshift({ ...rec, project: up.project, task: up.task || null });
-        if (up.task) {
-          const t = task(up.task);
-          if (t) {
-            t.attachments = t.attachments || [];
-            t.attachments.push(rec);
-            logAct('added a file to', t, up.name);
-          }
-        }
-        save();
-        render();
-        toast(`Uploaded ${up.name}`);
-      }
-    }, 120);
-  }
-  render();
-}
-IN.uploadFiles = el => {
-  handleFiles(el.files, { project: el.dataset.project, task: el.dataset.task });
-  el.value = '';
 };
 
 /* comments */
@@ -2133,66 +2040,6 @@ IN.memQ = el => {
 IN.actWho = el => {
   S.ui.actWho = el.value;
   render();
-};
-
-/* files */
-IN.fileQ = el => {
-  S.ui.fileQ = el.value;
-  render();
-};
-IN.fileType = el => {
-  S.ui.fileType = el.value;
-  render();
-};
-IN.fileSort = el => {
-  S.ui.fileSort = el.value;
-  render();
-};
-A.renameFile = el => {
-  const f = D().files.find(x => x.id === el.dataset.id);
-  S.ui.pop = null;
-  openModal({
-    type: 'prompt',
-    title: 'Rename file',
-    label: 'File name',
-    value: f.name,
-    run: v => {
-      if (v)
-        mutate(() => {
-          f.name = v;
-          f.type = fileType(v);
-        });
-    },
-  });
-};
-A.dupFile = el => {
-  const f = D().files.find(x => x.id === el.dataset.id);
-  S.ui.pop = null;
-  mutate(() => {
-    const i = D().files.indexOf(f);
-    D().files.splice(i + 1, 0, { ...f, id: uid('f'), name: f.name.replace(/(\.[^.]+)$/, ' copy$1'), at: Date.now(), by: D().me });
-  });
-  toast('File duplicated');
-};
-A.delFile = el => {
-  const f = D().files.find(x => x.id === el.dataset.id);
-  S.ui.pop = null;
-  confirmDlg({
-    title: 'Delete file?',
-    body: `<b>${esc(f.name)}</b> will be removed from the project${f.task ? ' and its task' : ''}.`,
-    ok: 'Delete file',
-    danger: true,
-    run: () => {
-      const snap = snapshot();
-      if (
-        mutate(() => {
-          D().files = D().files.filter(x => x !== f);
-          if (f.task && task(f.task)) task(f.task).attachments = task(f.task).attachments.filter(a => a.name !== f.name);
-        })
-      )
-        toast(`Deleted ${f.name}`, { action: 'Undo', onAction: () => restore(snap) });
-    },
-  });
 };
 
 /* inbox & notifications */

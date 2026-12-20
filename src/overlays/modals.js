@@ -1,9 +1,9 @@
 /* ---------------- MODALS ---------------- */
 import { $$, MOD, TODAY, ago, diffD, esc, fmtDate, parse } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { LINK_ICONS, PCOLORS, PICONS, PR, PROJECT_TAGS, ST, TASK_COLORS } from '../core/constants.js';
+import { LINK_ICONS, PCOLORS, PICONS, ST, TASK_COLORS } from '../core/constants.js';
 import { D, S, isSharedView, mem, pColor, proj, task, teamsList } from '../core/store.js';
-import { FT, av, filePrev, lbl, pIcon, prIcon, prPill, stIcon, stPill } from '../ui/helpers.js';
+import { FT, av, filePrev, pIcon, stIcon, stPill } from '../ui/helpers.js';
 import { focusKey, render } from '../shell/render.js';
 import { teamModal } from '../features/teams.js';
 import { noteModal } from '../pages/notes.js';
@@ -72,6 +72,9 @@ export function placeAnchoredModals() {
   el.style.top = `${Math.round(top)}px`;
   el.style.margin = '0';
   el.style.width = `${popW}px`;
+  m._left = Math.round(left);
+  m._top = Math.round(top);
+  m._w = popW;
 }
 export function modalHtml(m) {
   const H = (title, sub = '') =>
@@ -81,21 +84,30 @@ export function modalHtml(m) {
     case 'quickTask': {
       let initStyle = '';
       if (m.anchor && typeof window !== 'undefined' && window.innerWidth > 768) {
-        const pad = 12;
-        const popW = Math.min(390, window.innerWidth - pad * 2);
-        let left = m.anchor.left;
-        if (left + popW > window.innerWidth - pad) {
-          const rEdge = m.anchor.cellRight != null ? m.anchor.cellRight : m.anchor.right;
-          left = rEdge - popW;
-        }
-        if (left < pad) left = pad;
-        if (left + popW > window.innerWidth - pad) left = window.innerWidth - pad - popW;
+        if (m._left != null && m._top != null && m._w != null) {
+          initStyle = `style="position:fixed;left:${m._left}px;top:${m._top}px;width:${m._w}px;margin:0;"`;
+        } else {
+          const pad = 12;
+          const estH = 360;
+          const popW = Math.min(390, window.innerWidth - pad * 2);
+          let left = m.anchor.left;
+          if (left + popW > window.innerWidth - pad) {
+            const rEdge = m.anchor.cellRight != null ? m.anchor.cellRight : m.anchor.right;
+            left = rEdge - popW;
+          }
+          if (left < pad) left = pad;
+          if (left + popW > window.innerWidth - pad) left = window.innerWidth - pad - popW;
 
-        let top = m.anchor.bottom + 6;
-        if (top + 280 > window.innerHeight - pad && m.anchor.top - 6 - 280 >= pad) {
-          top = m.anchor.top - 6 - 280;
+          let top = m.anchor.bottom + 6;
+          if (top + estH > window.innerHeight - pad) {
+            if (m.anchor.top - 6 - estH >= pad) {
+              top = m.anchor.top - 6 - estH;
+            } else {
+              top = Math.max(pad, window.innerHeight - pad - estH);
+            }
+          }
+          initStyle = `style="position:fixed;left:${Math.round(left)}px;top:${Math.round(top)}px;width:${popW}px;margin:0;"`;
         }
-        initStyle = `style="position:fixed;left:${Math.round(left)}px;top:${Math.round(top)}px;width:${popW}px;margin:0;"`;
       }
       return wrap(`sm${m.anchor ? ' quick-task-popover' : ''}`, quickTaskModal(m, H), initStyle);
     }
@@ -180,11 +192,18 @@ export function taskModal(m, H) {
       ${formChip('project', p ? `${pIcon(p, 'xs')}<span>${esc(p.name)}</span>` : `${ic('bell', 13)}<span>Tanpa Proyek (Pengingat)</span>`, 'Project')}
       ${formChip('status', stPill(f.status), 'Status')}
       ${formChip('assignee', `${av(f.assignee, 'sm', false)}${esc(mem(f.assignee)?.name || 'Assignee')}`, 'Assignee')}
-      ${formChip('priority', prPill(f.priority), 'Priority')}
       ${formChip('date', `${ic('calendar', 13)}${f.due ? 'Due ' + fmtDate(f.due) : 'Due date'}`, 'due')}
       ${formChip('date', `${ic('calendar-arrow-up', 13)}${f.start ? 'Starts ' + fmtDate(f.start) : 'Start date'}`, 'start')}
-      ${formChip('labels', f.labels.length ? f.labels.map(lbl).join('') : `${ic('tag', 13)}Labels`, 'Labels')}
       ${formChip('recur', `${ic('repeat', 13)}${f.recur || 'Repeat'}`, 'Repeat')}
+    </div>
+    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+      <div class="row" style="gap:6px;align-items:center">
+        <span class="faint" style="font-size:12px;display:inline-flex;align-items:center;gap:4px">${ic('clock', 13)}Jam</span>
+        <input type="time" class="input" style="height:28px;padding:0 8px;font-size:12.5px;width:auto" data-in="form" data-f="time" value="${esc(f.time || '')}" aria-label="Jam mulai">
+        <span class="faint" style="font-size:12px">–</span>
+        <input type="time" class="input" style="height:28px;padding:0 8px;font-size:12.5px;width:auto" data-in="form" data-f="endTime" value="${esc(f.endTime || '')}" aria-label="Jam selesai">
+      </div>
+      ${f.start && f.due && f.start < f.due ? `<span class="badge" style="font-size:11px;padding:2px 8px;gap:4px">${ic('calendar-range', 11)}${fmtDate(f.start)} – ${fmtDate(f.due)}</span>` : ''}
     </div>
     <div class="field" style="margin-top:2px">
       <span class="label" style="font-size:12px;margin-bottom:4px">Warna Penanda Tugas</span>
@@ -199,9 +218,6 @@ export function taskModal(m, H) {
     <div class="field"><span class="label">Subtasks</span>
       ${f.subtasks.map((s, i) => `<div class="subt" style="padding:0 4px">${ic('circle', 13)}<span class="s">${esc(s.title)}</span><button type="button" class="ibtn ibtn-xs x" style="opacity:1" data-a="formRmSub" data-i="${i}" aria-label="Remove">${ic('x', 12)}</button></div>`).join('')}
       <div class="inwrap">${ic('plus', 14)}<input class="input" id="f-sub" data-key-enter="formAddSub" placeholder="Add a subtask and press Enter"></div></div>
-    <div class="field"><span class="label">Attachments</span>
-      ${f.files.length ? `<div class="col" style="gap:4px">${f.files.map((x, i) => `<div class="upl" style="padding:6px 10px"><span class="ftype" style="--c:${FT[x.type].c};width:22px;height:22px">${ic(FT[x.type].i, 12)}</span><span class="grow trunc">${esc(x.name)}</span><span class="faint" style="font-size:11.5px">${x.size}</span><button type="button" class="ibtn ibtn-xs" data-a="formRmFile" data-i="${i}" aria-label="Remove">${ic('x', 12)}</button></div>`).join('')}</div>` : ''}
-      <label class="dropzone" style="padding:10px">${ic('paperclip', 14)}<span>Attach files</span><input type="file" multiple hidden data-in="formFiles"></label></div>
   </form>
   <div class="modal-f">${m.edit ? '' : `<label class="row" style="gap:8px;font-size:12.5px;color:var(--text-2);cursor:pointer"><input type="checkbox" class="toggle" id="f-more" data-in="formMore" ${f.more ? 'checked' : ''}>Create more</label>`}<span class="sp"></span>
     <span class="faint hide-m" style="font-size:11.5px"><kbd>${MOD}</kbd> <kbd>↵</kbd></span>
@@ -262,10 +278,11 @@ export function quickTaskModal(m, H) {
       <div style="font-size:17px;font-weight:600;line-height:1.4;color:var(--text)">${esc(t.title)}</div>
       <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
         <span class="pillbtn bordered" style="cursor:default;display:inline-flex;align-items:center;gap:6px">${stIcon(t.status)}<span>${ST[t.status].name}</span></span>
-        <span class="pillbtn bordered ${t.priority === 'none' ? 'empty' : ''}" style="cursor:default;display:inline-flex;align-items:center;gap:6px">${prIcon(t.priority, 13)}<span>${PR[t.priority || 'none'].name}</span></span>
-        ${t.due ? `<span class="pillbtn bordered num ${t.status !== 'done' && diffD(parse(t.due), TODAY) < 0 ? 'over' : ''}" style="cursor:default;display:inline-flex;align-items:center;gap:6px">${ic('calendar', 13)}<span>${fmtDate(t.due, true)}</span></span>` : ''}
+        ${t.start && t.due && t.start < t.due
+          ? `<span class="pillbtn bordered num" style="cursor:default;display:inline-flex;align-items:center;gap:6px">${ic('calendar-range', 13)}<span>${fmtDate(t.start, true)} – ${fmtDate(t.due, true)}</span></span>`
+          : t.due ? `<span class="pillbtn bordered num ${t.status !== 'done' && diffD(parse(t.due), TODAY) < 0 ? 'over' : ''}" style="cursor:default;display:inline-flex;align-items:center;gap:6px">${ic('calendar', 13)}<span>${fmtDate(t.due, true)}</span></span>` : ''}
+        ${t.time ? `<span class="pillbtn bordered num" style="cursor:default;display:inline-flex;align-items:center;gap:6px">${ic('clock', 13)}<span>${esc(t.time)}${t.endTime ? ' – ' + esc(t.endTime) : ''}</span></span>` : ''}
       </div>
-      ${t.labels && t.labels.length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${t.labels.map(lbl).join('')}</div>` : ''}
       ${t.desc ? `<div style="font-size:13.5px;line-height:1.6;color:var(--text-2);white-space:pre-wrap;background:var(--sunken);padding:10px 12px;border-radius:8px;border:1px solid var(--border)">${esc(t.desc)}</div>` : '<div class="faint" style="font-size:13px">Tidak ada deskripsi.</div>'}
       ${
         t.subtasks && t.subtasks.length
@@ -294,9 +311,9 @@ export function quickTaskModal(m, H) {
         ${ic('chevron-down', 11)}
       </button>
 
-      <button type="button" class="pillbtn bordered ${t.priority === 'none' ? 'empty' : ''}" data-a="pop" data-pop="priority" data-id="${t.id}" aria-label="Prioritas: ${PR[t.priority || 'none'].name}" style="cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px">
-        ${prIcon(t.priority, 13)}
-        <span>${PR[t.priority || 'none'].name}</span>
+      <button type="button" class="pillbtn bordered num" data-a="pop" data-pop="date" data-field="start" data-id="${t.id}" aria-label="Tanggal Mulai" style="cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px">
+        ${ic('calendar-arrow-up', 13)}
+        <span>${t.start ? fmtDate(t.start, true) : 'Mulai'}</span>
         ${ic('chevron-down', 11)}
       </button>
 
@@ -311,6 +328,13 @@ export function quickTaskModal(m, H) {
         <span>${esc(p ? p.name : 'Pengingat Pribadi')}</span>
         ${ic('chevron-down', 11)}
       </button>
+    </div>
+
+    <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+      <span class="faint" style="font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:4px">${ic('clock', 12)}Jam:</span>
+      <input type="time" class="input" style="height:26px;padding:0 7px;font-size:12px;width:auto" data-in="quickTaskTime" data-f="time" data-id="${t.id}" value="${esc(t.time || '')}" aria-label="Jam mulai">
+      <span class="faint" style="font-size:12px">–</span>
+      <input type="time" class="input" style="height:26px;padding:0 7px;font-size:12px;width:auto" data-in="quickTaskTime" data-f="endTime" data-id="${t.id}" value="${esc(t.endTime || '')}" aria-label="Jam selesai">
     </div>
 
     <div class="row" style="gap:8px;align-items:center;padding:4px 0">
@@ -328,28 +352,6 @@ export function quickTaskModal(m, H) {
 
     <div class="field" style="margin-bottom:0">
       <textarea class="textarea" rows="2" data-blur="quickTaskDesc" data-id="${t.id}" placeholder="Tambah catatan atau deskripsi... (opsional)" style="font-size:13px;line-height:1.5">${esc(t.desc || '')}</textarea>
-    </div>
-
-    ${t.attachments && t.attachments.length ? `
-      <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--divider);padding-top:10px">
-        <span style="font-size:11px;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em">Lampiran & Gambar (${t.attachments.length})</span>
-        <div style="display:flex;flex-wrap:wrap;gap:8px">
-          ${t.attachments.map(att => `
-            <div class="attc" data-a="filePreview" data-tid="${t.id}" data-aid="${att.id}" role="button" tabindex="0" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--sunken);cursor:pointer;font-size:12px;max-width:220px">
-              ${att.url ? `<img src="${att.url}" alt="" style="width:20px;height:20px;border-radius:3px;object-fit:cover;flex-shrink:0" />` : ic('paperclip', 12)}
-              <span class="trunc" style="font-weight:500">${esc(att.name)}</span>
-            </div>
-          `).join('')}
-        </div>
-      </div>
-    ` : ''}
-
-    <div class="row" style="gap:8px;align-items:center;padding-top:2px">
-      <label class="btn btn-xs btn-secondary" style="cursor:pointer;display:inline-flex;align-items:center;gap:5px">
-        ${ic('upload', 12)}<span>Upload Gambar/File</span>
-        <input type="file" accept="image/*,application/pdf" multiple hidden data-in="uploadFiles" data-task="${t.id}" data-project="${t.project || ''}">
-      </label>
-      <span class="faint" style="font-size:11px">Gambar otomatis dikonversi ke WebP.</span>
     </div>
   </div>
   <div class="modal-f" style="justify-content:space-between">
@@ -399,14 +401,6 @@ export function projectModal(m, H) {
       </div>
     </div>
     
-    <div class="field" style="min-width:0">
-      <label class="label" for="p-tag-select">Tag Proyek</label>
-      <select class="select" id="p-tag-select" data-in="pformTagSelect" style="width:100%;height:36px">
-        ${[...new Set([...PROJECT_TAGS, ...(f.tags || [])])].map(t => `<option value="${esc(t)}" ${(f.tags || ['Webdev']).includes(t) ? 'selected' : ''}>${esc(t)}</option>`).join('')}
-        <option value="__custom__">+ Tambah Tag Lain...</option>
-      </select>
-    </div>
-
     <div class="field" style="min-width:0"><span class="label">Icon Statis</span><div class="iconpick" role="radiogroup" aria-label="Icon" style="width:100%">${PICONS.map(i => `<button type="button" role="radio" aria-checked="${f.icon === i}" class="${f.icon === i ? 'on' : ''}" data-a="pformSet" data-f="icon" data-v="${i}" aria-label="${i}">${ic(i, 15)}</button>`).join('')}</div></div>
     
     <div class="field" style="min-width:0"><span class="label">Warna</span><div class="swatches" role="radiogroup" aria-label="Color" style="display:flex;flex-wrap:wrap;gap:8px">${Object.entries(

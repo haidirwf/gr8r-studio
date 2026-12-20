@@ -14,8 +14,7 @@ import { pageInbox } from '../pages/inbox.js';
 import { pageNotifications } from '../pages/notifications.js';
 import { pageFavorites } from '../pages/favorites.js';
 import { pageProjects } from '../pages/projects.js';
-import { pageMember, pageMembers, pageTeam, pageTeams } from '../pages/members.js';
-import { pageActivity } from '../pages/activity.js';
+import { pageMembers, pageMember, pageTeam, pageTeams } from '../pages/members.js';
 import { pageSearch } from '../pages/search.js';
 import { page404, stateFailed } from '../pages/errors.js';
 import { pageProject } from '../pages/project.js';
@@ -96,7 +95,6 @@ export function renderPage() {
       member: pageMember,
       teams: pageTeams,
       team: pageTeam,
-      activity: pageActivity,
       settings: pageSettings,
       system: pageSystem,
       states: pageStates,
@@ -157,7 +155,6 @@ export function renderSidebar() {
               ${[
                 ['board', 'Board', 'square-kanban'],
                 ['timeline', 'Timeline', 'chart-gantt'],
-                ['files', 'Files', 'paperclip'],
               ]
                 .map(
                   ([tab, n, i]) =>

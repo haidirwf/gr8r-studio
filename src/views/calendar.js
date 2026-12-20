@@ -2,7 +2,7 @@
 import { MONL, TODAY, WD, addD, diffD, esc, fmtDate, iso, parse, sod } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { D, S, allTasks, pColor, proj, taskColor, tasksOf } from '../core/store.js';
-import { prIcon, stIcon } from '../ui/helpers.js';
+import { stIcon } from '../ui/helpers.js';
 import { fxc } from '../shell/render.js';
 import { applyView, viewOf } from '../shell/view-engine.js';
 
@@ -24,7 +24,6 @@ function renderCalItem(it) {
       <div class="cal-agenda-info grow trunc">
         <div class="row" style="gap:6px;align-items:center;margin-bottom:2px">
           <span class="badge" style="font-size:10px;padding:1px 6px;background:#8b5cf6;color:#fff;font-weight:600">PENGUMUMAN</span>
-          ${p.tags && p.tags.length ? p.tags.slice(0, 2).map(tg => `<span class="badge" style="font-size:10px;padding:1px 5px">${esc(tg)}</span>`).join('') : ''}
         </div>
         <div class="cal-agenda-title-text" style="font-weight:600;font-size:14px">${esc(p.name)}</div>
         <div class="cal-agenda-meta">
@@ -46,7 +45,6 @@ function renderCalItem(it) {
       <div class="cal-agenda-info grow trunc">
         <div class="row" style="gap:6px;align-items:center;margin-bottom:2px">
           <span class="badge" style="font-size:10px;padding:1px 6px;background:var(--c);color:#fff;font-weight:600">DEADLINE PROYEK</span>
-          ${p.tags && p.tags.length ? p.tags.slice(0, 2).map(tg => `<span class="badge" style="font-size:10px;padding:1px 5px">${esc(tg)}</span>`).join('') : ''}
         </div>
         <div class="cal-agenda-title-text" style="font-weight:600;font-size:14px">${esc(p.name)}</div>
         <div class="cal-agenda-meta">
@@ -63,6 +61,8 @@ function renderCalItem(it) {
   const isDone = t.status === 'done';
   const isOver = t.due && !isDone && diffD(parse(t.due), TODAY) < 0;
   const tCol = taskColor(t);
+  const hasRange = t.start && t.due && t.start < t.due;
+  const timeText = t.time ? `${esc(t.time)}${t.endTime ? '–' + esc(t.endTime) : ''}` : '';
   return `<div class="cal-agenda-card ${isDone ? 'done' : ''}" style="--c:${tCol}" data-a="openQuickTask" data-id="${t.id}" data-ctx="task" role="button" tabindex="0">
     <button class="cal-agenda-check ${isDone ? 'on' : ''}" data-a="toggleTaskDone" data-id="${t.id}" aria-label="Toggle task done">
       ${isDone ? ic('check', 12) : ''}
@@ -72,12 +72,27 @@ function renderCalItem(it) {
       <div class="cal-agenda-meta">
         ${p?.image ? `<img src="${p.image}" alt="" style="width:14px;height:14px;border-radius:3px;object-fit:cover;flex-shrink:0" />` : `<span class="pdot" style="--c:${tCol}"></span>`}
         <span class="trunc ptag">${esc(p?.name || 'Pengingat Pribadi')}</span>
-        ${t.due ? `<span class="cal-meta-badge ${isOver ? 'overdue' : ''}">${isOver ? ic('alert-circle', 11) + ' ' : ''}${fmtDate(t.due)}</span>` : ''}
-        ${prIcon(t.priority, 12)}
+        ${hasRange
+          ? `<span class="cal-meta-badge ${isOver ? 'overdue' : ''}">${ic('calendar-range', 11)} ${fmtDate(t.start)} – ${fmtDate(t.due)}</span>`
+          : t.due ? `<span class="cal-meta-badge ${isOver ? 'overdue' : ''}">${isOver ? ic('alert-circle', 11) + ' ' : ''}${fmtDate(t.due)}</span>` : ''}
+        ${timeText ? `<span class="cal-meta-badge">${ic('clock', 11)} ${timeText}</span>` : ''}
       </div>
     </div>
     <span class="ibtn ibtn-xs hide-m text-muted">${ic('chevron-right', 14)}</span>
   </div>`;
+}
+
+function taskCoversDate(t, ds) {
+  if (t.recur === 'Weekly' && (t.due || t.start)) {
+    const anchor = t.due || t.start;
+    if (ds >= anchor && parse(ds).getDay() === parse(anchor).getDay()) return true;
+  }
+  if (t.start && t.due) {
+    const s = t.start <= t.due ? t.start : t.due;
+    const e = t.start <= t.due ? t.due : t.start;
+    return ds >= s && ds <= e;
+  }
+  return t.due === ds || (!t.due && t.start === ds);
 }
 
 export function renderAgendaHtml(selectedDate, opt = {}, ts = null) {
@@ -89,7 +104,7 @@ export function renderAgendaHtml(selectedDate, opt = {}, ts = null) {
     ...projsWithDue.filter(p => p.due === selectedDate).map(p => ({ prj: p })),
     ...projsWithAnnounce.filter(p => p.announce === selectedDate).map(p => ({ prjAnnounce: p })),
     ...evs.filter(e => e.date === selectedDate).map(e => ({ ev: e })),
-    ...curTasks.filter(t => t.due === selectedDate).map(t => ({ t })),
+    ...curTasks.filter(t => taskCoversDate(t, selectedDate)).sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99')).map(t => ({ t })),
   ];
   const isSelectedToday = diffD(parse(selectedDate), TODAY) === 0;
 
@@ -163,11 +178,11 @@ export function calendarHtml(ts, opt = {}) {
     ...projsWithDue.filter(p => p.due === ds).map(p => ({ prj: p })),
     ...projsWithAnnounce.filter(p => p.announce === ds).map(p => ({ prjAnnounce: p })),
     ...evs.filter(e => e.date === ds).map(e => ({ ev: e })),
-    ...ts.filter(t => t.due === ds).map(t => ({ t })),
+    ...ts.filter(t => taskCoversDate(t, ds)).sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99')).map(t => ({ t })),
   ];
   const wdn = Array.from({ length: 7 }, (_, i) => WD[(i + S.prefs.weekStart) % 7]);
 
-  const chip = it => {
+  const chip = (it, ds) => {
     if (it.prjAnnounce) {
       const p = it.prjAnnounce;
       return `<button class="cev prj-due" style="--c:#8b5cf6;background:rgba(139,92,246,0.18);border-left:3px solid #8b5cf6" data-a="go" data-r="project" data-id="${p.id}" data-tab="overview" data-ctx="project" title="Pengumuman Lomba: ${esc(p.name)}">${ic('megaphone', 11)}<span class="trunc">Pengumuman: ${esc(p.name)}</span></button>`;
@@ -183,14 +198,19 @@ export function calendarHtml(ts, opt = {}) {
     const t = it.t;
     const p = proj(t.project);
     const cColor = taskColor(t);
+    const isMulti = t.start && t.due && t.start < t.due;
+    const rangeCls = isMulti ? (ds === t.start ? 'range-start' : ds === t.due ? 'range-end' : 'range-mid') : '';
+    const isContinuation = isMulti && ds !== t.start;
     const cIcon = t.status === 'done'
       ? stIcon('done', 11)
       : (!p
         ? ic('bell', 11)
         : (p?.image
           ? `<img src="${p.image}" alt="" style="width:11px;height:11px;border-radius:2px;object-fit:cover;flex-shrink:0;margin-right:2px;display:inline-block;vertical-align:middle" />`
-          : prIcon(t.priority, 11)));
-    return `<button class="cev ${t.status === 'done' ? 'done' : ''}${fxc('moved', t.id)}" style="--c:${cColor}" draggable="true" data-drag-cal="${t.id}" data-a="openQuickTask" data-id="${t.id}" data-ctx="task" title="${esc(t.title)}">${cIcon}<span class="trunc">${esc(t.title)}</span></button>`;
+          : `<span class="pdot" style="--c:${cColor};width:6px;height:6px;border-radius:50%;flex-shrink:0;display:inline-block"></span>`));
+    const timeTag = !isContinuation && t.time ? `<span class="cev-time num">${esc(t.time)}</span>` : '';
+    const tipTitle = `${t.title}${t.time ? ` (${t.time}${t.endTime ? '–' + t.endTime : ''})` : ''}${isMulti ? ` · ${fmtDate(t.start)} – ${fmtDate(t.due)}` : ''}`;
+    return `<button class="cev ${rangeCls} ${t.status === 'done' ? 'done' : ''}${fxc('moved', t.id)}" style="--c:${cColor}" draggable="true" data-drag-cal="${t.id}" data-a="openQuickTask" data-id="${t.id}" data-ctx="task" title="${esc(tipTitle)}">${isContinuation ? '' : cIcon}${timeTag}<span class="trunc">${esc(t.title)}</span></button>`;
   };
 
   const label = `${MONL[cur.getMonth()]} ${cur.getFullYear()}`;
@@ -244,7 +264,7 @@ export function calendarHtml(ts, opt = {}) {
               return `<span class="cday-dot" style="--c:${dotC}"></span>`;
             }).join('')}${items.length > 4 ? '<span class="cday-dot-more">+</span>' : ''}</div>
             <div class="cday-chips hide-m">
-              ${items.slice(0, 3).map(chip).join('')}
+              ${items.slice(0, 3).map(it => chip(it, ds)).join('')}
               ${items.length > 3 ? `<button class="cmore" data-a="pop" data-pop="daylist" data-date="${ds}" data-key="${opt.key || ''}">+${items.length - 3} lagi</button>` : ''}
             </div>
           </div>`;

@@ -1,11 +1,11 @@
 /* ---------- OVERVIEW ---------- */
-import { TODAY, dayBucket, diffD, esc, fmtDate, parse } from '../core/utils.js';
+import { TODAY, diffD, esc, fmtDate, parse } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { STATUSES } from '../core/constants.js';
-import { D, isOver, isSharedView, pColor, progressOf, task, tasksOf } from '../core/store.js';
+import { isOver, isSharedView, pColor, progressOf, tasksOf } from '../core/store.js';
 import { empty, formatUrlDomain, getLinkDisplay, pStatus, stIcon } from '../ui/helpers.js';
 import { sortTasks } from '../shell/view-engine.js';
-import { actHtml, miniRow } from '../components/task-list.js';
+import { miniRow } from '../components/task-list.js';
 
 export function projOverview(p) {
   const shared = isSharedView();
@@ -18,9 +18,6 @@ export function projOverview(p) {
     ts.filter(t => t.status !== 'done' && t.due),
     { f: 'due', dir: 1 },
   ).slice(0, 6);
-  const acts = D()
-    .activity.filter(a => a.project === p.id)
-    .slice(0, 6);
   const daysLeft = diffD(parse(p.due), TODAY);
   const annDays = p.announce ? diffD(parse(p.announce), TODAY) : null;
   const annText = p.announce
@@ -43,7 +40,6 @@ export function projOverview(p) {
       <div class="stack">
         <section class="panel"><div class="panel-h"><h2>Details</h2></div><div class="panel-b"><dl class="kv">
           <dt>${ic('circle-dot', 14)}Status</dt><dd>${shared ? `<span class="pillbtn" style="cursor:default">${pStatus(p.status)}</span>` : `<button class="pillbtn" data-a="pop" data-pop="pstatus" data-id="${p.id}">${pStatus(p.status)}</button>`}</dd>
-          <dt>${ic('tag', 14)}Tags</dt><dd class="row" style="gap:4px;flex-wrap:wrap">${(p.tags || []).length ? (p.tags || []).map(t => `<span class="badge" style="font-size:11px;padding:2px 7px;font-weight:500">${esc(t)}</span>`).join('') : '<span class="faint">Belum ada tag</span>'}</dd>
           <dt>${ic('calendar', 14)}Start</dt><dd>${shared ? `<span class="pillbtn num" style="cursor:default">${p.start ? fmtDate(p.start, true) : '<span class="faint">-</span>'}</span>` : `<button class="pillbtn num" data-a="pop" data-pop="date" data-field="start" data-ctx="project" data-id="${p.id}" title="Klik untuk ubah tanggal mulai">${p.start ? fmtDate(p.start, true) : '<span class="faint">Atur tanggal</span>'}</button>`}</dd>
           <dt>${ic('flag', 14)}Due</dt><dd>${shared ? `<span class="pillbtn num" style="cursor:default">${p.due ? fmtDate(p.due, true) : '<span class="faint">-</span>'}</span>` : `<button class="pillbtn num" data-a="pop" data-pop="date" data-field="due" data-ctx="project" data-id="${p.id}" title="Klik untuk ubah tenggat waktu">${p.due ? fmtDate(p.due, true) : '<span class="faint">Atur deadline</span>'}</button>`}</dd>
           <dt>${ic('megaphone', 14)}Pengumuman</dt><dd>${shared ? `<span class="pillbtn num" style="cursor:default;${p.status === 'waiting' || p.announce ? 'color:#8b5cf6;border-color:rgba(139,92,246,0.3)' : ''}">${p.announce ? fmtDate(p.announce, true) : '<span class="faint">-</span>'}</span>` : `<button class="pillbtn num" data-a="pop" data-pop="date" data-field="announce" data-ctx="project" data-id="${p.id}" title="Klik untuk ubah tanggal pengumuman" style="${p.status === 'waiting' || p.announce ? 'color:#8b5cf6;border-color:rgba(139,92,246,0.3)' : ''}">${p.announce ? fmtDate(p.announce, true) : '<span class="faint">Atur pengumuman</span>'}</button>`}</dd>
@@ -94,24 +90,7 @@ export function projOverview(p) {
             })
             .join('') || '<span class="faint">No milestones yet</span>'
         }</div></section>
-        <section class="panel"><div class="panel-h"><h2>Recent activity</h2><div class="acts"><button class="btn btn-sm btn-ghost" data-a="go" data-r="${targetRoute}" data-id="${p.id}" data-tab="activity">View all</button></div></div><div class="panel-b feed">${acts.map(a => actHtml(a)).join('') || '<span class="faint">No activity yet</span>'}</div></section>
       </div>
     </div>
   </div>`;
-}
-export function projActivity(p) {
-  const as = D().activity.filter(a => a.project === p.id);
-  const cs = D()
-    .comments.filter(c => task(c.task)?.project === p.id)
-    .map(c => ({ id: c.id, by: c.by, verb: 'commented on', task: c.task, project: p.id, at: c.at, extra: '' }));
-  const all = [...as, ...cs].sort((a, b) => b.at - a.at);
-  const b = {};
-  all.forEach(a => (b[dayBucket(a.at)] ||= []).push(a));
-  return `<div class="page" style="max-width:780px;padding-top:18px">${
-    all.length
-      ? Object.entries(b)
-          .map(([k, list]) => `<div class="day-h">${k}</div><div class="feed lined">${list.map(a => actHtml(a)).join('')}</div>`)
-          .join('')
-      : empty('activity', 'No activity yet', 'Changes to this project will appear here.')
-  }</div>`;
 }

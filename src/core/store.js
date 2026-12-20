@@ -1,7 +1,7 @@
 /* ---------- store ---------- */
-import { TODAY, diffD, iso, parse, uid } from './utils.js';
+import { TODAY, diffD, iso, parse, uuid } from './utils.js';
 import { PCOLORS, TASK_COLORS, TEAMS_SEED } from './constants.js';
-import { scheduleCloudSync, saveActivityToCloud, deleteProjectFromCloud } from './supabase.js';
+import { scheduleCloudSync, deleteProjectFromCloud } from './supabase.js';
 
 export const STORE_KEY = 'gr8r.v5';
 export const DEFAULT_PREFS = {
@@ -242,7 +242,79 @@ export function applyUserSession(user, cloudData = null) {
       S.prefs.theme = cloudData.profile.theme;
     }
     S.data.projOrder = S.data.projects.map(p => p.id);
+    if (ensureRoutineSeeds(user.id)) {
+      scheduleCloudSync(S.data, S.prefs);
+    }
   }
+}
+
+function nextWeekdayIso(targetDay) {
+  const cur = TODAY.getDay();
+  const delta = (targetDay - cur + 7) % 7;
+  const d = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + delta);
+  return iso(d);
+}
+
+/**
+ * Seed rutinitas mingguan komunitas (idempoten, hanya ditambahkan jika belum ada)
+ */
+export function ensureRoutineSeeds(userId = '') {
+  if (!S.data) return false;
+  if (!Array.isArray(S.data.tasks)) S.data.tasks = [];
+  const seeds = [
+    {
+      title: 'Townhall Komunitas',
+      desc: 'Townhall / kumpul rutin bareng komunitas setiap hari Senin pukul 20:00–21:00.',
+      due: nextWeekdayIso(1), // Senin
+      time: '20:00',
+      endTime: '21:00',
+      color: 'rose',
+      recur: 'Weekly',
+    },
+    {
+      title: 'Weekly Meeting Tim Product',
+      desc: 'Weekly meeting rutin tim product di komunitas setiap hari Rabu pukul 20:00–21:00.',
+      due: nextWeekdayIso(3), // Rabu
+      time: '20:00',
+      endTime: '21:00',
+      color: 'rose',
+      recur: 'Weekly',
+    },
+  ];
+  let added = false;
+  for (const s of seeds) {
+    const exists = S.data.tasks.some(t => !t.archived && (t.title || '').toLowerCase() === s.title.toLowerCase());
+    if (!exists) {
+      const id = uuid();
+      S.data.tasks.push({
+        id,
+        key: `TSK-${id.slice(-4)}`,
+        project: null,
+        title: s.title,
+        desc: s.desc,
+        status: 'todo',
+        priority: 'medium',
+        assignee: userId || S.data.me || null,
+        due: s.due,
+        start: null,
+        time: s.time,
+        endTime: s.endTime,
+        recur: s.recur,
+        color: s.color,
+        labels: [],
+        subtasks: [],
+        attachments: [],
+        deps: [],
+        fav: false,
+        archived: false,
+        order: S.data.tasks.length,
+        created: Date.now(),
+        updated: Date.now(),
+      });
+      added = true;
+    }
+  }
+  return added;
 }
 
 /**
@@ -328,12 +400,8 @@ export function taskProg(t) {
 }
 
 /* ---------- activity + notification helpers ---------- */
-export function logAct(verb, t, extra = '') {
-  if (!D().activity) D().activity = [];
-  const item = { id: uid('a'), by: D().me, verb, task: t?.id || null, project: t?.project || null, at: Date.now(), extra };
-  D().activity.unshift(item);
+export function logAct(_verb, t) {
   if (t) t.updated = Date.now();
-  saveActivityToCloud(item, D().me);
 }
 
 /* ---------- teams ---------- */

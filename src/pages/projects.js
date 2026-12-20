@@ -38,10 +38,6 @@ export function projectCard(p) {
     announceHtml = `<span class="pcard-due-badge waiting" title="Status: Menunggu Pengumuman">${ic('megaphone', 11)} Menunggu Pengumuman</span>`;
   }
 
-  const tagsHtml = p.tags && p.tags.length
-    ? p.tags.map(t => `<span class="pcard-tag">${esc(t)}</span>`).join('')
-    : `<span class="faint" style="font-size:11px;opacity:0.5">Tanpa kategori</span>`;
-
   const linkCount = (p.links || []).length;
   const msCount = (p.milestones || []).length;
   const metricsHtml = [
@@ -68,10 +64,6 @@ export function projectCard(p) {
     </div>
 
     <div class="desc">${esc(p.desc || 'Tidak ada deskripsi proyek.')}</div>
-
-    <div class="pcard-tags">
-      ${tagsHtml}
-    </div>
 
     <div class="pcard-progress-box">
       <div class="pcard-progress-lbl">
@@ -106,8 +98,7 @@ export function pageProjects() {
     p =>
       !q ||
       p.name.toLowerCase().includes(q) ||
-      p.desc.toLowerCase().includes(q) ||
-      (p.tags && p.tags.some(t => t.toLowerCase().includes(q))),
+      p.desc.toLowerCase().includes(q),
   );
   ps.sort((a, b) => (b.last || 0) - (a.last || 0));
   const view = u.projView === 'table' ? 'grid' : (u.projView || 'grid');
@@ -120,8 +111,7 @@ export function pageProjects() {
     body = `<div class="panel" style="overflow:hidden">${ps
       .map(p => {
         const pr = progressOf(p.id);
-        const tagsHtml = (p.tags || []).map(t => `<span class="badge" style="font-size:10.5px;padding:0 5px">${esc(t)}</span>`).join('');
-        return `<div class="mini" style="min-height:58px;gap:14px;padding:8px 12px" data-a="go" data-r="project" data-id="${p.id}" data-ctx="project">${pIcon(p, 'lg')}<div class="grow" style="min-width:0"><div class="row" style="gap:8px;align-items:center"><b style="font-weight:600;font-size:15px;color:var(--text)">${esc(p.name)}</b>${p.private ? ic('lock', 12) : ''}${tagsHtml}</div><div class="trunc faint" style="font-size:12px;margin-top:2px">${esc(p.desc)}</div></div><span class="hide-m">${pStatus(p.status)}</span><span class="row hide-m" style="width:140px">${progBar(pr)}<span class="num faint" style="font-size:11.5px">${pr}%</span></span><span class="num muted hide-m" style="font-size:12px" title="Due Date">${fmtDate(p.due)}</span>${p.announce ? `<span class="badge violet hide-m" style="font-size:11px" title="Tanggal Pengumuman">${ic('megaphone', 11)}${fmtDate(p.announce)}</span>` : ''}<button class="ibtn ibtn-sm" data-a="ctxBtn" data-ctx="project" data-id="${p.id}" aria-label="Options">${ic('ellipsis', 14)}</button></div>`;
+        return `<div class="mini" style="min-height:58px;gap:14px;padding:8px 12px" data-a="go" data-r="project" data-id="${p.id}" data-ctx="project">${pIcon(p, 'lg')}<div class="grow" style="min-width:0"><div class="row" style="gap:8px;align-items:center"><b style="font-weight:600;font-size:15px;color:var(--text)">${esc(p.name)}</b>${p.private ? ic('lock', 12) : ''}</div><div class="trunc faint" style="font-size:12px;margin-top:2px">${esc(p.desc)}</div></div><span class="hide-m">${pStatus(p.status)}</span><span class="row hide-m" style="width:140px">${progBar(pr)}<span class="num faint" style="font-size:11.5px">${pr}%</span></span><span class="num muted hide-m" style="font-size:12px" title="Due Date">${fmtDate(p.due)}</span>${p.announce ? `<span class="badge violet hide-m" style="font-size:11px" title="Tanggal Pengumuman">${ic('megaphone', 11)}${fmtDate(p.announce)}</span>` : ''}<button class="ibtn ibtn-sm" data-a="ctxBtn" data-ctx="project" data-id="${p.id}" aria-label="Options">${ic('ellipsis', 14)}</button></div>`;
       })
       .join('')}</div>`;
   else
@@ -129,7 +119,7 @@ export function pageProjects() {
   return `<div class="page wide">
     <div class="ph"><div><h1>Projects</h1><p>${visibleProjects().filter(p => p.status !== 'complete').length} active · ${visibleProjects().filter(p => p.status === 'complete').length} completed</p></div><div class="acts"><button class="btn btn-primary" data-a="newProject">${ic('plus', 14)}New project</button></div></div>
     <div class="row" style="margin-bottom:16px;flex-wrap:wrap;gap:8px">
-      <div class="inwrap">${ic('search', 13)}<input class="input search-sm" id="proj-q" data-in="projQ" placeholder="Search projects or tags" value="${esc(u.projQ || '')}" aria-label="Search projects"></div>
+      <div class="inwrap">${ic('search', 13)}<input class="input search-sm" id="proj-q" data-in="projQ" placeholder="Search projects" value="${esc(u.projQ || '')}" aria-label="Search projects"></div>
       <span class="sp"></span>
       <div class="seg" role="tablist" aria-label="Layout">${[
         ['grid', 'Grid', 'layout-grid'],

@@ -2,9 +2,9 @@
 import { DAY, MONL, TODAY, WDL, diffD, esc, fmtDate, parse } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { D, S, allTasks, canSee, isOver, pColor, progressOf, proj, visibleProjects } from '../core/store.js';
-import { av, avStack, empty, pIcon, pStatus, prIcon, progBar } from '../ui/helpers.js';
+import { av, avStack, empty, pIcon, pStatus, progBar } from '../ui/helpers.js';
 import { sortTasks } from '../shell/view-engine.js';
-import { actHtml, miniRow } from '../components/task-list.js';
+import { miniRow } from '../components/task-list.js';
 
 export function pageHome() {
   const h = new Date().getHours();
@@ -31,7 +31,7 @@ export function pageHome() {
   const dl = (lab, a, b) => {
     const ts = sortTasks(
       open.filter(t => t.due && diffD(parse(t.due), TODAY) >= a && diffD(parse(t.due), TODAY) <= b),
-      { f: 'priority', dir: 1 },
+      { f: 'due', dir: 1 },
     );
     return { lab, ts };
   };
@@ -89,7 +89,7 @@ export function pageHome() {
                     .slice(0, 4)
                     .map(
                       t =>
-                        `<div class="row" style="height:30px;cursor:pointer;gap:8px;font-size:13px" data-a="openTask" data-id="${t.id}"><span class="pdot" style="--c:${pColor(proj(t.project))}"></span><span class="trunc grow">${esc(t.title)}</span>${prIcon(t.priority, 13)}${av(t.assignee, 'sm')}</div>`,
+                        `<div class="row" style="height:30px;cursor:pointer;gap:8px;font-size:13px" data-a="openTask" data-id="${t.id}"><span class="pdot" style="--c:${pColor(proj(t.project))}"></span><span class="trunc grow">${esc(t.title)}</span>${av(t.assignee, 'sm')}</div>`,
                     )
                     .join('') + (g.ts.length > 4 ? `<div class="faint" style="font-size:11.5px;padding-left:16px">+${g.ts.length - 4} more</div>` : '')
                 : `<div class="faint" style="font-size:12.5px;padding:4px 0 2px">Nothing due</div>`
@@ -97,13 +97,6 @@ export function pageHome() {
             )
             .join('')}
           </div>
-        </section>
-        <section class="panel">
-          <div class="panel-h"><h2>Recent activity</h2><div class="acts"><button class="btn btn-sm btn-ghost" data-a="go" data-r="activity">View all</button></div></div>
-          <div class="panel-b feed lined">${D()
-            .activity.slice(0, 7)
-            .map(a => actHtml(a, { proj: true }))
-            .join('')}</div>
         </section>
       </div>
     </div>

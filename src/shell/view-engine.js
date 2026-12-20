@@ -1,9 +1,9 @@
 /* ---------- filter engine ---------- */
 import { DAY, TODAY, diffD, esc, parse } from '../core/utils.js';
 import { ic } from '../core/icons.js';
-import { LABELS, PR, PRIOS, STATUSES } from '../core/constants.js';
+import { STATUSES } from '../core/constants.js';
 import { D, S, canSee, isOver, mem, pColor, proj, visibleProjects } from '../core/store.js';
-import { av, prIcon, stIcon } from '../ui/helpers.js';
+import { av, stIcon } from '../ui/helpers.js';
 
 export const FIELDS = {
   status: { name: 'Status', icon: 'circle-dot', opts: () => STATUSES.map(s => ({ id: s.id, name: s.name, html: stIcon(s.id) })) },
@@ -15,7 +15,6 @@ export const FIELDS = {
       ...D().members.map(m => ({ id: m.id, name: m.name + (m.id === D().me ? ' (you)' : ''), html: av(m.id, 'sm', false) })),
     ],
   },
-  priority: { name: 'Priority', icon: 'signal-high', opts: () => PRIOS.map(p => ({ id: p.id, name: p.name, html: prIcon(p.id) })) },
   due: {
     name: 'Due date',
     icon: 'calendar',
@@ -35,7 +34,6 @@ export const FIELDS = {
         .filter(canSee)
         .map(p => ({ id: p.id, name: p.name, html: `<span class="pdot" style="--c:${pColor(p)}"></span>` })),
   },
-  labels: { name: 'Labels', icon: 'tag', opts: () => LABELS.map(l => ({ id: l.id, name: l.name, html: `<span class="pdot" style="--c:${l.c}"></span>` })) },
   created: {
     name: 'Created date',
     icon: 'calendar-plus',
@@ -71,7 +69,7 @@ export function viewOf(key) {
 export function matchF(t, f) {
   if (!f.v || !f.v.length) return true;
   let hit;
-  if (f.f === 'labels') hit = f.v.some(v => t.labels.includes(v));
+  if (f.f === 'labels') hit = false;
   else if (f.f === 'assignee') hit = f.v.includes(t.assignee || 'none');
   else if (f.f === 'due') {
     hit = f.v.some(v => {
@@ -103,7 +101,6 @@ export function sortTasks(ts, s) {
       title: t => t.title.toLowerCase(),
       due: t => t.due || '9999',
       start: t => t.start || '9999',
-      priority: t => -PR[t.priority || 'none'].w,
       status: t => STATUSES.findIndex(x => x.id === t.status),
       assignee: t => mem(t.assignee)?.name || 'zzz',
       created: t => -t.created,
@@ -121,7 +118,6 @@ export function groupTasks(ts, g) {
   if (g === 'none') return [{ key: 'all', name: 'All tasks', html: '', tasks: ts }];
   let groups;
   if (g === 'status') groups = STATUSES.map(s => ({ key: s.id, name: s.name, html: stIcon(s.id), set: { status: s.id } }));
-  else if (g === 'priority') groups = PRIOS.map(p => ({ key: p.id, name: p.name, html: prIcon(p.id), set: { priority: p.id } }));
   else if (g === 'assignee')
     groups = [
       ...D().members.map(m => ({ key: m.id, name: m.name, html: av(m.id, 'sm', false), set: { assignee: m.id } })),
@@ -146,7 +142,7 @@ export function groupTasks(ts, g) {
       return t[g] === G.key;
     });
   });
-  return g === 'status' || g === 'priority' ? groups : groups.filter(G => G.tasks.length);
+  return g === 'status' ? groups : groups.filter(G => G.tasks.length);
 }
 export function filterChips(key) {
   const v = viewOf(key);
@@ -181,7 +177,7 @@ export function viewToolbar(key, opt = {}) {
     <div class="inwrap">${ic('search', 13)}<input class="input search-sm" id="vq-${key}" data-in="viewQ" data-key="${key}" placeholder="Search tasks" value="${esc(v.q)}" aria-label="Search tasks"></div>
     <button class="btn btn-ghost ${v.filters.length ? 'on' : ''}" data-a="pop" data-pop="filter" data-key="${key}">${ic('list-filter', 14)}Filter${v.filters.length ? ` <span class="badge accent" style="height:16px;padding:0 5px">${v.filters.length}</span>` : ''}</button>
     <button class="btn btn-ghost" data-a="pop" data-pop="sort" data-key="${key}">${ic('arrow-up-down', 14)}<span class="hide-m">Sort:</span> ${sortName}</button>
-    ${opt.group !== false ? `<button class="btn btn-ghost" data-a="pop" data-pop="group" data-key="${key}">${ic('rows-3', 14)}<span class="hide-m">Group:</span> ${{ status: 'Status', priority: 'Priority', assignee: 'Assignee', project: 'Project', due: 'Due date', none: 'None' }[v.group]}</button>` : ''}
+    ${opt.group !== false ? `<button class="btn btn-ghost" data-a="pop" data-pop="group" data-key="${key}">${ic('rows-3', 14)}<span class="hide-m">Group:</span> ${{ status: 'Status', assignee: 'Assignee', project: 'Project', due: 'Due date', none: 'None' }[v.group] || 'Status'}</button>` : ''}
     ${opt.cols ? `<button class="btn btn-ghost" data-a="pop" data-pop="cols" data-key="${key}">${ic('columns-3', 14)}Columns</button>` : ''}
     ${opt.extra || ''}
     <span class="sp"></span>

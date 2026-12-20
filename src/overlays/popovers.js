@@ -1,9 +1,9 @@
 /* ---------------- POPOVERS ---------------- */
 import { $, MOD, MONL, TODAY, WD, addD, dOff, diffD, esc, fmtDate, iso, parse } from '../core/utils.js';
 import { ic, wsLogo } from '../core/icons.js';
-import { LABELS, PRIOS, PSTAT, STATUSES, TASK_COLORS } from '../core/constants.js';
+import { PSTAT, STATUSES, TASK_COLORS } from '../core/constants.js';
 import { D, S, allTasks, canSee, me, mem, note, pColor, proj, task, visibleProjects } from '../core/store.js';
-import { av, avStack, pIcon, prIcon, stIcon } from '../ui/helpers.js';
+import { av, avStack, pIcon, stIcon } from '../ui/helpers.js';
 import { focusKey, render } from '../shell/render.js';
 import { FIELDS, viewOf } from '../shell/view-engine.js';
 import { startOfWeek } from '../views/calendar.js';
@@ -81,15 +81,16 @@ export function miniCal(p, val) {
   const start = startOfWeek(first);
   const cells = Array.from({ length: 42 }, (_, i) => addD(start, i));
   const wdn = Array.from({ length: 7 }, (_, i) => WD[(i + S.prefs.weekStart) % 7].slice(0, 2));
-  return `<div style="padding:6px 6px 2px;width:252px">
-    <div class="row" style="margin-bottom:6px"><b style="font-weight:600;font-size:13px;padding-left:4px">${MONL[m.getMonth()]} ${m.getFullYear()}</b><span class="sp"></span><button class="ibtn ibtn-xs" data-a="popMonth" data-d="-1" aria-label="Previous month">${ic('chevron-left', 14)}</button><button class="ibtn ibtn-xs" data-a="popMonth" data-d="1" aria-label="Next month">${ic('chevron-right', 14)}</button></div>
-    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:11px">${wdn.map(d => `<span class="faint" style="padding:3px 0">${d}</span>`).join('')}
+  return `<div class="minical">
+    <div class="row minical-h"><b>${MONL[m.getMonth()]} ${m.getFullYear()}</b><span class="sp"></span><button type="button" class="ibtn ibtn-xs" data-a="popMonth" data-d="-1" aria-label="Previous month">${ic('chevron-left', 14)}</button><button type="button" class="ibtn ibtn-xs" data-a="popMonth" data-d="1" aria-label="Next month">${ic('chevron-right', 14)}</button></div>
+    <div class="minical-g">${wdn.map(d => `<span class="faint minical-wd">${d}</span>`).join('')}
     ${cells
       .map(d => {
         const ds = iso(d);
         const on = ds === val;
         const today = diffD(d, TODAY) === 0;
-        return `<button data-a="popPick" data-v="${ds}" style="height:30px;border-radius:6px;font-size:12px;${on ? 'background:var(--accent);color:var(--on-accent);font-weight:600' : today ? 'color:var(--accent);font-weight:600;box-shadow:inset 0 0 0 1px var(--accent-line)' : d.getMonth() !== m.getMonth() ? 'color:var(--text-3)' : ''}" onmouseover="if(!this.style.background)this.style.background='var(--surface-2)'" onmouseout="if(this.style.background==='var(--surface-2)')this.style.background=''" aria-label="${fmtDate(ds, true)}" class="num">${d.getDate()}</button>`;
+        const out = d.getMonth() !== m.getMonth();
+        return `<button type="button" data-a="popPick" data-v="${ds}" class="minical-d num${on ? ' on' : ''}${today ? ' today' : ''}${out ? ' out' : ''}" aria-label="${fmtDate(ds, true)}">${d.getDate()}</button>`;
       })
       .join('')}</div></div>`;
 }
@@ -121,9 +122,6 @@ export function popHtml(p) {
     case 'status':
       inner = popList(STATUSES.map((s, i) => ({ id: s.id, name: s.name, html: stIcon(s.id), on: t?.status === s.id, kbd: i + 1 })));
       break;
-    case 'priority':
-      inner = popList(PRIOS.map(x => ({ id: x.id, name: x.name, html: prIcon(x.id), on: t?.priority === x.id })));
-      break;
     case 'assignee':
       inner = popList(
         [
@@ -133,18 +131,6 @@ export function popHtml(p) {
             .map(m => ({ id: m.id, name: m.name + (m.id === D().me ? ' (you)' : ''), html: av(m.id, 'sm', false), on: t?.assignee === m.id })),
         ],
         { search: 'Assign to…' },
-      );
-      break;
-    case 'labels':
-      inner = popList(
-        LABELS.map(l => ({
-          id: l.id,
-          name: l.name,
-          html: `<span class="pdot" style="--c:${l.c}"></span>`,
-          on: t?.labels.includes(l.id),
-          act: 'popToggleLabel',
-        })),
-        { search: 'Filter labels…' },
       );
       break;
     case 'project': {
@@ -196,8 +182,9 @@ export function popHtml(p) {
         ['In 2 weeks', 14],
         ['In 1 month', 30],
       ];
-      inner = `<div class="row" style="gap:4px;padding:4px;flex-wrap:wrap">${q.map(([n, d]) => `<button class="badge" data-a="popPick" data-v="${dOff(d)}" style="cursor:pointer">${n}</button>`).join('')}${val ? `<button class="badge" data-a="popPick" data-v="" style="cursor:pointer;color:var(--red)">Clear</button>` : ''}</div><div class="msep"></div>${miniCal(p, val)}`;
-      style = 'min-width:0';
+      inner = `<div class="row minical-quick">${q.map(([n, d]) => `<button type="button" class="badge" data-a="popPick" data-v="${dOff(d)}" style="cursor:pointer">${n}</button>`).join('')}${val ? `<button type="button" class="badge" data-a="popPick" data-v="" style="cursor:pointer;color:var(--red)">Clear</button>` : ''}</div><div class="msep"></div>${miniCal(p, val)}`;
+      cls = 'pop-date';
+      style = 'width:268px;max-width:calc(100vw - 16px)';
       break;
     }
     case 'pstatus': {
@@ -263,7 +250,6 @@ export function popHtml(p) {
         `<div class="mh">Sort by</div>` +
         [
           ['manual', 'Manual'],
-          ['priority', 'Priority'],
           ['due', 'Due date'],
           ['start', 'Start date'],
           ['title', 'Title'],
@@ -287,7 +273,6 @@ export function popHtml(p) {
         `<div class="mh">Group by</div>` +
         [
           ['status', 'Status', 'circle-dot'],
-          ['priority', 'Priority', 'signal-high'],
           ['assignee', 'Assignee', 'user'],
           ['project', 'Project', 'folder'],
           ['due', 'Due date', 'calendar'],
@@ -394,9 +379,6 @@ export function popHtml(p) {
       break;
     case 'bulk-status':
       inner = STATUSES.map(s => `<button class="mi" data-a="bulkSet" data-f="status" data-v="${s.id}">${stIcon(s.id)}${s.name}</button>`).join('');
-      break;
-    case 'bulk-priority':
-      inner = PRIOS.map(s => `<button class="mi" data-a="bulkSet" data-f="priority" data-v="${s.id}">${prIcon(s.id)}${s.name}</button>`).join('');
       break;
     case 'bulk-assignee':
       inner = [{ id: '', name: 'Unassigned' }, ...D().members]

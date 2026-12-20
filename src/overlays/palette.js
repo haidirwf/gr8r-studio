@@ -3,12 +3,11 @@ import { MOD, clamp, esc } from '../core/utils.js';
 import { LOGO, ic, wsLogo } from '../core/icons.js';
 import { PSTAT } from '../core/constants.js';
 import { D, S, allTasks, pColor, proj, save, task } from '../core/store.js';
-import { FT, av, hl, stIcon } from '../ui/helpers.js';
+import { av, hl, stIcon } from '../ui/helpers.js';
 import { effectiveDark } from '../core/theme.js';
 import { go, render } from '../shell/render.js';
 import { sortTasks } from '../shell/view-engine.js';
 import { searchAll } from '../pages/search.js';
-import { openModal } from './modals.js';
 import { A } from '../actions/actions.js';
 
 export function commands() {
@@ -120,7 +119,6 @@ export function paletteItems() {
             go('project', { id: 'p1', tab: 'v:v1' });
           },
         },
-        { icon: 'paperclip', name: 'Files in Website Redesign', run: () => go('project', { id: 'p1', tab: 'files' }) },
       ],
     });
     return groups;
@@ -147,17 +145,6 @@ export function paletteItems() {
     groups.push({
       name: 'People',
       items: r.people.slice(0, lim).map(m => ({ html: av(m.id, 'sm', false), name: m.name, sub: m.title, run: () => go('member', { id: m.id }) })),
-    });
-  if (sc === 'all' || sc === 'files')
-    groups.push({
-      name: 'Files',
-      items: r.files.slice(0, lim).map(f => ({
-        icon: FT[f.type].i,
-        name: f.name,
-        sub: proj(f.project).name,
-        r: f.size,
-        run: () => openModal({ type: 'filePreview', file: f, tid: f.task }),
-      })),
     });
   if (sc === 'all' || sc === 'comments')
     groups.push({
@@ -193,7 +180,7 @@ export function paletteHtml() {
   pl._flat = flat;
   pl.hl = clamp(pl.hl, 0, Math.max(flat.length - 1, 0));
   let idx = 0;
-  const ph = pl.mode === 'search' ? 'Search tasks, projects, people, files, comments…' : pl.mode === 'ws' ? 'Find a workspace…' : 'Type a command or search…';
+  const ph = pl.mode === 'search' ? 'Search tasks, projects, people, comments…' : pl.mode === 'ws' ? 'Find a workspace…' : 'Type a command or search…';
   return `<div class="palette" role="dialog" aria-modal="true" aria-label="Command menu">
     <div class="pal-in">${ic(pl.mode === 'search' ? 'search' : 'command', 17)}${pl.mode !== 'cmd' ? `<span class="badge" style="flex-shrink:0">${pl.mode === 'search' ? 'Search' : 'Workspace'}</span>` : ''}<input id="pal-in" data-in="palQ" value="${esc(pl.q)}" placeholder="${ph}" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-activedescendant="pi-${pl.hl}"><kbd>Esc</kbd></div>
     ${
@@ -203,7 +190,6 @@ export function paletteHtml() {
             ['tasks', 'Tasks', 'circle-check'],
             ['projects', 'Projects', 'folder'],
             ['people', 'People', 'users'],
-            ['files', 'Files', 'paperclip'],
             ['comments', 'Comments', 'message-square'],
           ]
             .map(([k, n, i]) => `<button role="tab" class="${pl.scope === k ? 'on' : ''}" data-a="palScope" data-v="${k}">${ic(i, 12)}${n}</button>`)

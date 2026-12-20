@@ -853,3 +853,72 @@
     transform: translateY(4px);
   }
 }
+
+/* Mini date-picker popover (stable layout, clean hover) */
+.pop.pop-date {
+  width: 268px;
+  min-width: 0;
+  max-width: calc(100vw - 16px);
+  overflow: visible;
+  padding: 6px;
+  box-sizing: border-box;
+}
+.minical-quick {
+  gap: 4px;
+  padding: 2px 2px 4px;
+  flex-wrap: wrap;
+}
+.minical {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 4px 2px 2px;
+}
+.minical-h {
+  margin-bottom: 6px;
+}
+.minical-h b {
+  font-weight: 600;
+  font-size: 13px;
+  padding-left: 4px;
+}
+.minical-g {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  text-align: center;
+  font-size: 11px;
+}
+.minical-wd {
+  padding: 3px 0;
+}
+.minical-d {
+  height: 30px;
+  width: 100%;
+  border-radius: 6px;
+  font-size: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.minical-d:hover {
+  background: var(--surface-2);
+}
+.minical-d.out {
+  color: var(--text-3);
+}
+.minical-d.today {
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+.minical-d.on,
+.minical-d.on:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  box-shadow: none;
+}

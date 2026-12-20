@@ -8,19 +8,16 @@ import { D, S, canSee, isSharedView, proj, tasksOf } from '../core/store.js';
 import { avStack, empty, pIcon } from '../ui/helpers.js';
 import { applyView, viewOf } from '../shell/view-engine.js';
 import { page404, stateDenied } from './errors.js';
-import { projActivity, projOverview } from '../views/project-overview.js';
+import { projOverview } from '../views/project-overview.js';
 import { boardHtml } from '../views/board.js';
 import { calendarHtml } from '../views/calendar.js';
 import { timelineHtml, tlControls } from '../views/timeline.js';
-import { filesHtml } from '../views/files.js';
 
 export const PTABS = [
   ['overview', 'Overview', 'layout-dashboard'],
   ['board', 'Board', 'square-kanban'],
   ['calendar', 'Calendar', 'calendar'],
   ['timeline', 'Timeline', 'chart-gantt'],
-  ['files', 'Files', 'paperclip'],
-  ['activity', 'Activity', 'activity'],
 ];
 
 export function pageProject() {
@@ -56,8 +53,6 @@ export function pageProject() {
       body = taskViewBody(sv.type, applyView(ts, viewOf(k)), k, p);
     }
   } else if (tab === 'overview') body = projOverview(p);
-  else if (tab === 'files') body = filesHtml(p.id);
-  else if (tab === 'activity') body = projActivity(p);
   else body = taskViewBody(tab, applyView(ts, viewOf(key)), key, p);
 
   const mainLink = (p.links || []).find(l => l.type === 'website') || (p.links || [])[0];

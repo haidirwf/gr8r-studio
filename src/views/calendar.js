@@ -1,5 +1,5 @@
 /* ---------- CALENDAR (Month Only & Extra Spacious) ---------- */
-import { MONL, TODAY, WD, addD, diffD, esc, fmtDate, iso, parse, sod } from '../core/utils.js';
+import { MON, MONL, TODAY, WD, addD, diffD, esc, fmtDate, iso, parse, sod } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { D, S, allTasks, pColor, proj, taskColor, tasksOf } from '../core/store.js';
 import { stIcon } from '../ui/helpers.js';
@@ -213,7 +213,7 @@ export function calendarHtml(ts, opt = {}) {
     return `<button class="cev ${rangeCls} ${t.status === 'done' ? 'done' : ''}${fxc('moved', t.id)}" style="--c:${cColor}" draggable="true" data-drag-cal="${t.id}" data-a="openQuickTask" data-id="${t.id}" data-ctx="task" title="${esc(tipTitle)}">${isContinuation ? '' : cIcon}${timeTag}<span class="trunc">${esc(t.title)}</span></button>`;
   };
 
-  const label = `${MONL[cur.getMonth()]} ${cur.getFullYear()}`;
+  const label = `${MONL[cur.getMonth()]} <span class="cal-year">${cur.getFullYear()}</span>`;
   const first = new Date(cur.getFullYear(), cur.getMonth(), 1);
   const start = startOfWeek(first);
   const cells = Array.from({ length: 42 }, (_, i) => addD(start, i));
@@ -252,7 +252,9 @@ export function calendarHtml(ts, opt = {}) {
           const isToday = diffD(d, TODAY) === 0;
           const isSelected = ds === selectedDate;
           const isOut = d.getMonth() !== cur.getMonth();
+          const showMonthTag = isOut && d.getDate() === 1;
           return `<div class="cday ${isOut ? 'out' : ''} ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}" data-drop-day="${ds}" data-a="selectCalDay" data-date="${ds}" data-ctx="calday" data-id="${ds}" ${opt.project ? `data-project="${opt.project}"` : ''} tabindex="0" role="gridcell" aria-selected="${isSelected ? 'true' : 'false'}">
+            ${showMonthTag ? `<div class="cday-month-tag">${MON[d.getMonth()]}</div>` : ''}
             <div class="cday-top">
               <span class="dn" ${isToday ? 'aria-current="date"' : ''}>${d.getDate()}</span>
               <button class="ibtn ibtn-xs add hide-m" data-a="newTask" data-due="${ds}" ${opt.project ? `data-project="${opt.project}"` : ''} aria-label="Tambah tugas pada ${fmtDate(ds)}">${ic('plus', 13)}</button>
@@ -263,9 +265,9 @@ export function calendarHtml(ts, opt = {}) {
               const dotC = it.t ? taskColor(it.t) : (it.ev ? pColor(proj(it.ev.project)) : 'var(--amber, #f59e0b)');
               return `<span class="cday-dot" style="--c:${dotC}"></span>`;
             }).join('')}${items.length > 4 ? '<span class="cday-dot-more">+</span>' : ''}</div>
-            <div class="cday-chips hide-m">
+            <div class="cday-chips">
               ${items.slice(0, 3).map(it => chip(it, ds)).join('')}
-              ${items.length > 3 ? `<button class="cmore" data-a="pop" data-pop="daylist" data-date="${ds}" data-key="${opt.key || ''}">+${items.length - 3} lagi</button>` : ''}
+              ${items.length > 3 ? `<button class="cmore" data-a="pop" data-pop="daylist" data-date="${ds}" data-key="${opt.key || ''}">+${items.length - 3}</button>` : ''}
             </div>
           </div>`;
         })
@@ -282,7 +284,7 @@ export function pageWsCalendar() {
   const key = 'cal';
   const v = viewOf(key);
   const cur = parse(S.ui.calDate || iso(TODAY));
-  const label = `${MONL[cur.getMonth()]} ${cur.getFullYear()}`;
+  const label = `${MONL[cur.getMonth()]} <span class="cal-year">${cur.getFullYear()}</span>`;
   return `<div class="page flush">
     <div class="ph cal-ph">
       <div class="cal-title-block">
@@ -297,7 +299,7 @@ export function pageWsCalendar() {
             <button class="cal-arrow-btn" data-a="calNav" data-d="1" aria-label="Bulan Selanjutnya" title="Bulan Selanjutnya">${ic('chevron-right', 16)}</button>
           </div>
         </div>
-        <button class="btn btn-primary btn-sm" data-a="newTask">${ic('plus', 14)}<span>Tugas Baru</span></button>
+        <button class="btn btn-primary btn-sm cal-new-btn" data-a="newTask">${ic('plus', 14)}<span>Tugas Baru</span></button>
       </div>
     </div>
     ${calendarHtml(applyView(allTasks(), v), { key, events: true, hideToolbar: true })}

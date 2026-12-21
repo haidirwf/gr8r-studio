@@ -2,7 +2,7 @@
 import { MOD, esc } from '../core/utils.js';
 import { ic, wsLogo } from '../core/icons.js';
 import { PSTAT } from '../core/constants.js';
-import { D, S, isSharedView, mem, pColor, proj, team, visibleProjects } from '../core/store.js';
+import { D, S, isSharedView, pColor, proj, visibleProjects } from '../core/store.js';
 import { av } from '../ui/helpers.js';
 import { ROUTE_NAMES } from './render.js';
 import { skeleton } from './skeletons.js';
@@ -10,7 +10,6 @@ import { pageHome } from '../pages/home.js';
 import { pageTasks } from '../pages/tasks.js';
 import { pageFavorites } from '../pages/favorites.js';
 import { pageProjects } from '../pages/projects.js';
-import { pageMembers, pageMember, pageTeam, pageTeams } from '../pages/members.js';
 import { pageSearch } from '../pages/search.js';
 import { page404, stateFailed } from '../pages/errors.js';
 import { pageProject } from '../pages/project.js';
@@ -83,10 +82,6 @@ export function renderPage() {
       tasks: pageTasks,
       calendar: pageWsCalendar,
       timeline: pageWsTimeline,
-      members: pageMembers,
-      member: pageMember,
-      teams: pageTeams,
-      team: pageTeam,
       settings: pageSettings,
       system: pageSystem,
       states: pageStates,
@@ -189,12 +184,6 @@ export function crumbs() {
         ),
       );
     }
-  } else if (r === 'member') {
-    out.push(c('Members', 'data-a="go" data-r="members"'));
-    out.push(c(mem(u.params.id)?.name || 'Member', '', true));
-  } else if (r === 'team') {
-    out.push(c('Teams', 'data-a="go" data-r="teams"'));
-    out.push(c(team(u.params.id)?.name || 'Team', '', true));
   } else if (r === 'settings') {
     out.push(c('Settings', '', true));
   } else out.push(c(ROUTE_NAMES[r] || 'Not found', '', true));

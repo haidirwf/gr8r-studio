@@ -5,7 +5,6 @@ import { dOff, esc, fmtDate } from '../core/utils.js';
 import { ic, wsLogo } from '../core/icons.js';
 import { D, S, me } from '../core/store.js';
 import { av, pIcon } from '../ui/helpers.js';
-import { permsTable, teamsGrid } from './members.js';
 import { page404 } from './errors.js';
 import { SHORTCUTS } from '../overlays/modals.js';
 
@@ -22,10 +21,7 @@ export const SET_NAV = [
   [
     'Workspace',
     [
-      ['members', 'Members', 'users'],
-      ['teams', 'Teams', 'users-round'],
       ['projects', 'Projects', 'folder-kanban'],
-      ['permissions', 'Permissions', 'shield'],
     ],
   ],
   [
@@ -208,14 +204,6 @@ export function settingsBody(sec, title) {
           ),
         )
       );
-    case 'members':
-      return (
-        H(`${d.members.length} people have access to ${esc(d.ws.name)}.`) +
-        `<div class="row" style="margin-bottom:12px"><button class="btn btn-primary" data-a="invite">${ic('user-plus', 14)}Invite member</button><button class="btn btn-secondary" data-a="go" data-r="members">Open member directory</button></div>
-      <div class="panel" style="overflow:hidden">${d.members.map(m => `<div class="mini" style="min-height:52px;cursor:default" data-ctx="member" data-id="${m.id}">${av(m.id, 'md', false)}<div class="grow"><div style="font-weight:500">${esc(m.name)}</div><div class="faint" style="font-size:12px">${esc(m.email)}</div></div>${m.status === 'invited' ? '<span class="badge amber">Invited</span>' : ''}${m.role === 'Owner' ? `<span class="pillbtn">${ic('crown', 13)}Owner</span>` : `<button class="pillbtn bordered" data-a="pop" data-pop="role" data-id="${m.id}">${m.role}${ic('chevron-down', 12)}</button>`}<button class="ibtn ibtn-sm" data-a="ctxBtn" data-ctx="member" data-id="${m.id}" aria-label="Options">${ic('ellipsis', 14)}</button></div>`).join('')}</div>`
-      );
-    case 'teams':
-      return H('Teams group people and projects.') + teamsGrid();
     case 'projects': {
       const arch = d.projects.filter(p => p.archived);
       return (
@@ -242,8 +230,7 @@ export function settingsBody(sec, title) {
         H('Control what each role can do.') +
         srow('Members can create projects', '', tog('permCreate', P.permCreate !== false)) +
         srow('Members can invite guests', 'Guests only see projects they are added to.', tog('permGuests', P.permGuests !== false)) +
-        srow('Allow public share links', 'Anyone with the link can view a project.', tog('permPublic', !!P.permPublic)) +
-        `<div class="sblock"><h2>Role permissions</h2><div style="margin-top:12px">${permsTable()}</div></div>`
+        srow('Allow public share links', 'Anyone with the link can view a project.', tog('permPublic', !!P.permPublic))
       );
     case 'notif-email':
       return (

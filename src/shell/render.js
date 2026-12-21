@@ -2,7 +2,7 @@
    SHELL: render loop, router, sidebar, topbar, skeletons, filter engine
    ===================================================================== */
 import { $, $$ } from '../core/utils.js';
-import { D, S, isSharedView, mem, proj, team } from '../core/store.js';
+import { D, S, isSharedView, proj } from '../core/store.js';
 import { applyPrefs } from '../core/theme.js';
 import { enhanceSelects, selectMenu } from '../ui/select.js';
 import { renderShell } from './layout.js';
@@ -23,10 +23,6 @@ export const ROUTE_NAMES = {
   tasks: 'Tasks',
   calendar: 'Calendar',
   timeline: 'Timeline',
-  members: 'Members',
-  member: 'Member',
-  teams: 'Teams',
-  team: 'Team',
   settings: 'Settings',
   system: 'Design system',
   states: 'System states',
@@ -42,8 +38,6 @@ export const ROUTE_ICONS = {
   tasks: 'list-checks',
   calendar: 'calendar',
   timeline: 'chart-gantt',
-  members: 'users',
-  teams: 'users',
   settings: 'settings',
   system: 'component',
   states: 'layers',
@@ -165,8 +159,6 @@ export function pageTitle() {
   if (u.auth) return 'Gr8r Studio';
   let t = ROUTE_NAMES[u.route] || 'Not found';
   if ((u.route === 'project' || u.route === 'share') && proj(u.params.id)) t = `${(PTABS.find(x => x[0] === u.params.tab) || [0, 'Saved view'])[1]} · ${proj(u.params.id).name}`;
-  if (u.route === 'member' && mem(u.params.id)) t = mem(u.params.id).name;
-  if (u.route === 'team' && team(u.params.id)) t = team(u.params.id).name;
   return `${t} · ${D().ws.name}`;
 }
 /* Anything clickable is keyboard-reachable: non-native [data-a] controls get a role and a tab stop. */
@@ -254,7 +246,6 @@ export function afterRender() {
   enhanceSelects();
   placePop();
   placeAnchoredModals();
-  requestAnimationFrame(placeAnchoredModals);
   $$('textarea[data-autosize]').forEach(autosize);
   const pal = $('#pal-in');
   if (pal && document.activeElement !== pal && !S.ui.pop) pal.focus();

@@ -529,23 +529,47 @@
 /* ============================================================
    MOBILE RESPONSIVE BREAKPOINT
    ============================================================ */
+.cal-year {
+  font-weight: 400;
+  color: var(--text-3);
+}
+.cday-month-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  text-align: center;
+  line-height: 1;
+  margin-bottom: -2px;
+}
+
 @media (max-width: 768px) {
+  .page.flush > .ph.cal-ph {
+    padding: 10px 12px 6px;
+    gap: 0;
+  }
+  .cal-title-block,
+  .cal-new-btn {
+    display: none;
+  }
   .cal-ph {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
   }
   .cal-header-corner {
     width: 100%;
     justify-content: space-between;
     margin-left: 0;
+    gap: 8px;
   }
   .cal-toolbar {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 4px 0 10px;
+    padding: 6px 12px;
   }
   .cal-nav-group {
     display: flex;
@@ -555,7 +579,9 @@
     justify-content: space-between;
   }
   .cal-label {
-    font-size: var(--fs-base, 15px);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
   .cal-nav-btns {
     display: inline-flex;
@@ -575,43 +601,125 @@
     font-size: 11.5px;
   }
 
-  /* Spacious Month Grid on Mobile */
+  /* Spacious Month Grid on Mobile (full event chips, clean dividers) */
+  .cal-h div {
+    padding: 6px 2px;
+    font-size: 11px;
+    font-weight: 600;
+  }
   .cal-g {
     min-height: unset !important;
-    grid-auto-rows: minmax(68px, 1fr);
-    grid-template-rows: repeat(auto-fill, minmax(68px, 1fr)) !important;
+    border-left: 0;
+    border-right: 0;
+    border-radius: 0;
+    box-shadow: none;
+    grid-auto-rows: minmax(calc((100dvh - 180px) / 5), 1fr);
+    grid-template-rows: repeat(auto-fill, minmax(calc((100dvh - 180px) / 5), 1fr)) !important;
   }
   .cday {
-    padding: 6px 4px;
-    align-items: center;
+    padding: 6px 2px 4px;
+    align-items: stretch;
     justify-content: flex-start;
-    border-radius: 6px;
-    margin: 1px;
-    min-height: 68px !important;
+    gap: 3px;
+    border-right: 0;
+    border-radius: 0;
+    margin: 0;
+    min-height: max(92px, calc((100dvh - 180px) / 5)) !important;
   }
   .cday-top {
     justify-content: center;
+    margin-bottom: 2px;
   }
   .cday .dn {
     width: 28px;
     height: 28px;
-    font-size: 13.5px;
+    font-size: 14px;
     font-weight: 700;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+  }
+  .cday.today .dn {
+    background: var(--accent);
+    color: var(--on-accent);
   }
   .cday-chips {
-    display: none !important;
+    display: flex !important;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    min-width: 0;
+  }
+  .cday-chips .cev {
+    font-size: 9.5px;
+    font-weight: 500;
+    line-height: 1.2;
+    height: 18px;
+    min-height: 18px;
+    padding: 0 3px;
+    border-radius: 3px;
+    border: 0;
+    gap: 2px;
+    width: 100%;
+    box-sizing: border-box;
+    justify-content: flex-start;
+    overflow: hidden;
+  }
+  .cday-chips .cev .cev-time,
+  .cday-chips .cev .pdot {
+    display: none;
+  }
+  .cday-chips .cev svg {
+    width: 9px;
+    height: 9px;
+    flex-shrink: 0;
+  }
+  .cday-chips .cev .trunc {
+    font-size: 9.5px;
+    letter-spacing: -0.015em;
+  }
+  .cday-chips .cmore {
+    font-size: 9.5px;
+    font-weight: 600;
+    color: var(--text-3);
+    text-align: center;
+    padding: 1px 0 0;
+    width: 100%;
+    background: transparent;
+    border: 0;
+  }
+  .cday-chips .cev.range-start {
+    margin-right: -2px;
+    padding-right: 4px;
+    width: calc(100% + 2px);
+  }
+  .cday-chips .cev.range-mid {
+    margin-left: -2px;
+    margin-right: -2px;
+    padding-left: 3px;
+    padding-right: 3px;
+    width: calc(100% + 4px);
+  }
+  .cday-chips .cev.range-end {
+    margin-left: -2px;
+    padding-left: 3px;
+    width: calc(100% + 2px);
   }
   .cday-dots {
-    display: flex !important;
+    display: none !important;
   }
 
   .cal {
-    padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+    padding: 0 0 12px;
+    gap: 0;
     -webkit-overflow-scrolling: touch;
   }
   .cal-day-agenda {
-    padding: 14px 16px;
-    margin-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+    padding: 12px;
+    margin: 0 0 8px;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
   }
   .cal-agenda-date {
     font-size: var(--fs-base);

@@ -65,6 +65,8 @@ export function placePop() {
   if (y + h > innerHeight - 8) y = Math.max(8, (p.top != null ? p.top - 4 : p.y) - h);
   el.style.left = x + 'px';
   el.style.top = y + 'px';
+  p._left = x;
+  p._top = y;
 }
 export function closePop() {
   if (S.ui.pop) {
@@ -382,7 +384,7 @@ export function popHtml(p) {
       break;
   }
   if (!inner) return '';
-  return `<div class="pop floating ${cls} ${S.ui.fx.pop ? 'enter' : ''}" role="menu" style="left:${p.x}px;top:${p.y}px;${style}" data-pop-root>${inner}</div>`;
+  return `<div class="pop floating ${cls} ${S.ui.fx.pop ? 'enter' : ''}" role="menu" style="left:${p._left ?? p.x}px;top:${p._top ?? p.y}px;${style}" data-pop-root>${inner}</div>`;
 }
 export function filterBuilder(p) {
   const v = viewOf(p.key);

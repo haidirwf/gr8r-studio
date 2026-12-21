@@ -5,7 +5,6 @@ import { LINK_ICONS, PCOLORS, PICONS, ST, TASK_COLORS } from '../core/constants.
 import { D, S, isSharedView, mem, pColor, proj, task, teamsList } from '../core/store.js';
 import { FT, av, filePrev, pIcon, stIcon, stPill } from '../ui/helpers.js';
 import { focusKey, render } from '../shell/render.js';
-import { teamModal } from '../features/teams.js';
 import { noteModal } from '../pages/notes.js';
 
 export function openModal(m) {
@@ -128,8 +127,6 @@ export function modalHtml(m) {
       );
     case 'shortcuts':
       return wrap('lg', shortcutsModal(H));
-    case 'team':
-      return wrap('', teamModal(m, H));
     case 'projectLink': {
       const isEdit = !!m.lid;
       const currentIcon = m.icon || 'link';

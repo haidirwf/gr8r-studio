@@ -3,7 +3,7 @@ import { esc } from '../core/utils.js';
 import { ic } from '../core/icons.js';
 import { STATUSES } from '../core/constants.js';
 import { S, commentsOf, isSharedView, pColor, proj, taskColor } from '../core/store.js';
-import { av, dueHtml, progBar, stIcon } from '../ui/helpers.js';
+import { dueHtml, progBar, stIcon } from '../ui/helpers.js';
 import { fxc } from '../shell/render.js';
 
 export function kcard(t, opt = {}) {
@@ -20,9 +20,7 @@ export function kcard(t, opt = {}) {
       ${opt.showProj ? `<span class="m" data-tip="${esc(p.name)}"><span class="pdot" style="--c:${pColor(p)}"></span></span>` : ''}
       <span class="key">${t.key}</span>
       ${t.due ? (shared ? `<span class="m">${dueHtml(t)}</span>` : `<button class="m" data-a="pop" data-pop="date" data-field="due" data-id="${t.id}" aria-label="Due date">${dueHtml(t)}</button>`) : ''}
-      ${t.recur ? `<span class="m" data-tip="Repeats ${t.recur.toLowerCase()}">${ic('repeat', 12)}</span>` : ''}
       ${cc ? `<span class="m" aria-label="${cc} comments">${ic('message-square', 12)}${cc}</span>` : ''}
-      ${shared ? `<span class="m" style="margin-left:auto">${av(t.assignee, 'sm')}</span>` : `<button class="m" data-a="pop" data-pop="assignee" data-id="${t.id}" style="margin-left:auto" aria-label="Assignee">${av(t.assignee, 'sm')}</button>`}
     </div>
     ${shared ? '' : `<div class="hacts"><button class="ibtn ibtn-xs" data-a="toggleDone" data-id="${t.id}" data-tip="${t.status === 'done' ? 'Reopen' : 'Mark complete'}" aria-label="${t.status === 'done' ? 'Reopen' : 'Mark complete'}">${ic(t.status === 'done' ? 'rotate-ccw' : 'check', 13)}</button><button class="ibtn ibtn-xs" data-a="editTask" data-id="${t.id}" data-tip="Quick edit" aria-label="Quick edit">${ic('pencil', 12)}</button><button class="ibtn ibtn-xs" data-a="ctxBtn" data-ctx="task" data-id="${t.id}" aria-label="More">${ic('ellipsis', 13)}</button></div>`}
   </div>`;

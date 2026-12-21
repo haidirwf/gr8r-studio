@@ -191,17 +191,15 @@ export function taskModal(m, H) {
     <div class="row" style="flex-wrap:wrap;gap:6px">
       ${formChip('project', p ? `${pIcon(p, 'xs')}<span>${esc(p.name)}</span>` : `${ic('bell', 13)}<span>Tanpa Proyek (Pengingat)</span>`, 'Project')}
       ${formChip('status', stPill(f.status), 'Status')}
-      ${formChip('assignee', `${av(f.assignee, 'sm', false)}${esc(mem(f.assignee)?.name || 'Assignee')}`, 'Assignee')}
       ${formChip('date', `${ic('calendar', 13)}${f.due ? 'Due ' + fmtDate(f.due) : 'Due date'}`, 'due')}
       ${formChip('date', `${ic('calendar-arrow-up', 13)}${f.start ? 'Starts ' + fmtDate(f.start) : 'Start date'}`, 'start')}
-      ${formChip('recur', `${ic('repeat', 13)}${f.recur || 'Repeat'}`, 'Repeat')}
     </div>
     <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
       <div class="row" style="gap:6px;align-items:center">
         <span class="faint" style="font-size:12px;display:inline-flex;align-items:center;gap:4px">${ic('clock', 13)}Jam</span>
-        <input type="time" class="input" style="height:28px;padding:0 8px;font-size:12.5px;width:auto" data-in="form" data-f="time" value="${esc(f.time || '')}" aria-label="Jam mulai">
+        <button type="button" class="pillbtn bordered num ${f.time ? '' : 'empty'}" data-a="pop" data-pop="time" data-id="__form" data-field="time" style="height:28px;font-size:12px">${f.time ? esc(f.time) : 'Mulai'}</button>
         <span class="faint" style="font-size:12px">–</span>
-        <input type="time" class="input" style="height:28px;padding:0 8px;font-size:12.5px;width:auto" data-in="form" data-f="endTime" value="${esc(f.endTime || '')}" aria-label="Jam selesai">
+        <button type="button" class="pillbtn bordered num ${f.endTime ? '' : 'empty'}" data-a="pop" data-pop="time" data-id="__form" data-field="endTime" style="height:28px;font-size:12px">${f.endTime ? esc(f.endTime) : 'Selesai'}</button>
       </div>
       ${f.start && f.due && f.start < f.due ? `<span class="badge" style="font-size:11px;padding:2px 8px;gap:4px">${ic('calendar-range', 11)}${fmtDate(f.start)} – ${fmtDate(f.due)}</span>` : ''}
     </div>
@@ -332,9 +330,9 @@ export function quickTaskModal(m, H) {
 
     <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
       <span class="faint" style="font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:4px">${ic('clock', 12)}Jam:</span>
-      <input type="time" class="input" style="height:26px;padding:0 7px;font-size:12px;width:auto" data-in="quickTaskTime" data-f="time" data-id="${t.id}" value="${esc(t.time || '')}" aria-label="Jam mulai">
+      <button type="button" class="pillbtn bordered num ${t.time ? '' : 'empty'}" data-a="pop" data-pop="time" data-id="${t.id}" data-field="time" style="height:26px;font-size:12px">${t.time ? esc(t.time) : 'Mulai'}${ic('chevron-down', 10)}</button>
       <span class="faint" style="font-size:12px">–</span>
-      <input type="time" class="input" style="height:26px;padding:0 7px;font-size:12px;width:auto" data-in="quickTaskTime" data-f="endTime" data-id="${t.id}" value="${esc(t.endTime || '')}" aria-label="Jam selesai">
+      <button type="button" class="pillbtn bordered num ${t.endTime ? '' : 'empty'}" data-a="pop" data-pop="time" data-id="${t.id}" data-field="endTime" style="height:26px;font-size:12px">${t.endTime ? esc(t.endTime) : 'Selesai'}${ic('chevron-down', 10)}</button>
     </div>
 
     <div class="row" style="gap:8px;align-items:center;padding:4px 0">
@@ -388,16 +386,16 @@ export function projectModal(m, H) {
     
     <div class="row" style="gap:10px;min-width:0;flex-wrap:wrap">
       <div class="field grow" style="min-width:130px;flex:1">
-        <label class="label" for="p-start">Tanggal Mulai</label>
-        <input type="date" class="input" id="p-start" data-in="pform" data-f="start" value="${f.start || ''}">
+        <span class="label">Tanggal Mulai</span>
+        <button type="button" class="pillbtn bordered num ${f.start ? '' : 'empty'}" data-a="pop" data-pop="date" data-id="__pform" data-field="start" style="width:100%;height:36px;justify-content:flex-start">${ic('calendar', 13)}<span>${f.start ? fmtDate(f.start, true) : 'Atur tanggal'}</span></button>
       </div>
       <div class="field grow" style="min-width:130px;flex:1">
-        <label class="label" for="p-due">Tenggat Waktu</label>
-        <input type="date" class="input" id="p-due" data-in="pform" data-f="due" value="${f.due || ''}">
+        <span class="label">Tenggat Waktu</span>
+        <button type="button" class="pillbtn bordered num ${f.due ? '' : 'empty'}" data-a="pop" data-pop="date" data-id="__pform" data-field="due" style="width:100%;height:36px;justify-content:flex-start">${ic('flag', 13)}<span>${f.due ? fmtDate(f.due, true) : 'Atur deadline'}</span></button>
       </div>
       <div class="field grow" style="min-width:130px;flex:1">
-        <label class="label" for="p-announce">Tanggal Pengumuman</label>
-        <input type="date" class="input" id="p-announce" data-in="pform" data-f="announce" value="${f.announce || ''}">
+        <span class="label">Tanggal Pengumuman</span>
+        <button type="button" class="pillbtn bordered num ${f.announce ? '' : 'empty'}" data-a="pop" data-pop="date" data-id="__pform" data-field="announce" style="width:100%;height:36px;justify-content:flex-start">${ic('megaphone', 13)}<span>${f.announce ? fmtDate(f.announce, true) : 'Atur pengumuman'}</span></button>
       </div>
     </div>
     

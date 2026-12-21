@@ -7,11 +7,7 @@ import { av } from '../ui/helpers.js';
 import { ROUTE_NAMES } from './render.js';
 import { skeleton } from './skeletons.js';
 import { pageHome } from '../pages/home.js';
-import { pageOverview } from '../pages/overview.js';
-import { pageMyTasks } from '../pages/my-tasks.js';
 import { pageTasks } from '../pages/tasks.js';
-import { pageInbox } from '../pages/inbox.js';
-import { pageNotifications } from '../pages/notifications.js';
 import { pageFavorites } from '../pages/favorites.js';
 import { pageProjects } from '../pages/projects.js';
 import { pageMembers, pageMember, pageTeam, pageTeams } from '../pages/members.js';
@@ -79,12 +75,8 @@ export function renderPage() {
   try {
     const P = {
       home: pageHome,
-      inbox: pageInbox,
-      mytasks: pageMyTasks,
       favorites: pageFavorites,
-      notifications: pageNotifications,
       search: pageSearch,
-      overview: pageOverview,
       projects: pageProjects,
       project: pageProject,
       share: pageProject,
@@ -134,7 +126,7 @@ export function renderSidebar() {
       ${sItem('notes', 'Notes', 'sticky-note', { ct: (D().notes || []).length || '' })}
       ${sItem('home', 'Dashboard', 'layout-dashboard')}
       <div class="sgroup" id="side-projects">
-        <div class="sgroup-h"><span>Projects & Lomba</span><span class="sp"></span><button class="ibtn ibtn-xs" data-a="newProject" data-tip="New project  P" aria-label="New project">${ic('plus', 14)}</button></div>
+        <div class="sgroup-h"><span>Proyek Aktif</span><span class="sp"></span><button class="ibtn ibtn-xs" data-a="newProject" data-tip="New project  P" aria-label="New project">${ic('plus', 14)}</button></div>
         ${projs
           .map(p => {
             const open = !!u.expanded[p.id];

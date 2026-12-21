@@ -379,7 +379,13 @@ A.popPick = el => {
       return;
     }
   }
-  const field = { status: 'status', priority: 'priority', assignee: 'assignee', project: 'project', recur: 'recur', estimate: 'estimate', date: p.field }[
+  if (p.id === '__pform' && p.field) {
+    S.ui.pform[p.field] = v || null;
+    S.ui.pop = null;
+    render();
+    return;
+  }
+  const field = { status: 'status', priority: 'priority', assignee: 'assignee', project: 'project', recur: 'recur', estimate: 'estimate', date: p.field, time: p.field }[
     p.type
   ];
   if (!field) return;

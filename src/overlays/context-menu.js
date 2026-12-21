@@ -17,7 +17,6 @@ export function ctxMenu(p) {
       I('toggleDone', t.status === 'done' ? 'rotate-ccw' : 'circle-check', t.status === 'done' ? 'Buka Kembali' : 'Tandai Selesai') +
       sep +
       I('ctxStatus', 'circle-dot', 'Ubah Status…') +
-      I('ctxAssign', 'user', 'Tugaskan ke…') +
       I('ctxMove', 'folder-input', 'Pindahkan ke Proyek…') +
       I('ctxTaskColor', 'palette', 'Ganti Warna Tugas…') +
       sep +

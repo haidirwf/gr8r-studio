@@ -31,7 +31,14 @@ export function openPop(el, extra = {}) {
   if (d.pop === 'date') {
     const isProj = d.ctx === 'project';
     const targetObj = isProj ? proj(d.id) : task(d.id);
-    const cur = S.ui.pop.id === '__form' ? S.ui.form[d.field] : d.field === 'subdue' ? targetObj?.subtasks[+d.i]?.due : targetObj?.[d.field];
+    const cur =
+      S.ui.pop.id === '__form'
+        ? S.ui.form[d.field]
+        : S.ui.pop.id === '__pform'
+          ? S.ui.pform?.[d.field]
+          : d.field === 'subdue'
+            ? targetObj?.subtasks[+d.i]?.due
+            : targetObj?.[d.field];
     S.ui.pop.m = iso(cur ? parse(cur) : TODAY);
     if (isProj) S.ui.pop.isProject = true;
   }
@@ -67,6 +74,7 @@ export function closePop() {
 }
 export function tgt(p) {
   if (p.isProject || p.ctx === 'project') return proj(p.id);
+  if (p.id === '__pform') return S.ui.pform;
   return p.id === '__form' ? S.ui.form : task(p.id);
 }
 export function popList(items, opt = {}) {
@@ -98,7 +106,7 @@ export function popHtml(p) {
   let inner = '',
     cls = '',
     style = '';
-  const t = ['status', 'priority', 'assignee', 'labels', 'date', 'project', 'deps', 'recur', 'estimate'].includes(p.type) ? tgt(p) : null;
+  const t = ['status', 'date', 'time', 'project'].includes(p.type) ? tgt(p) : null;
   switch (p.type) {
     case 'create':
       inner = `<div class="mh">Create</div><button class="mi" data-a="newTask">${ic('circle-check', 15)}Task<span class="r"><kbd>N</kbd></span></button><button class="mi" data-a="newProject">${ic('folder-plus', 15)}Project<span class="r"><kbd>P</kbd></span></button><button class="mi" data-a="newTeam">${ic('users', 15)}Team</button><div class="msep"></div><button class="mi" data-a="invite">${ic('user-plus', 15)}Invite member</button>`;
@@ -146,34 +154,23 @@ export function popHtml(p) {
       );
       break;
     }
-    case 'recur':
-      inner = popList(
-        ['Does not repeat', 'Daily', 'Weekly', 'Every 2 weeks', 'Monthly'].map(x => ({
-          id: x,
-          name: x,
-          html: ic('repeat', 14),
-          on: (t?.recur || 'Does not repeat') === x,
-        })),
-      );
-      break;
-    case 'estimate':
-      inner = popList(
-        ['30m', '1h', '2h', '4h', '1d', '2d', '3d', '5d', '8d']
-          .map(x => ({ id: x, name: x, html: ic('timer', 14), on: t?.estimate === x }))
-          .concat([{ id: '', name: 'Clear estimate', html: ic('x', 14) }]),
-      );
-      break;
-    case 'deps': {
-      const cands = D().tasks.filter(x => x.project === t.project && x.id !== t.id && !x.archived);
-      inner = popList(
-        cands.map(x => ({ id: x.id, name: `${x.key}  ${x.title}`, html: stIcon(x.status), on: t.deps.includes(x.id), act: 'popToggleDep' })),
-        { search: 'Blocked by…' },
-      );
+    case 'time': {
+      const val = p.id === '__form' ? S.ui.form?.[p.field] : t?.[p.field];
+      const opts = [];
+      for (let h = 0; h < 24; h++) {
+        for (const m of ['00', '30']) {
+          const hh = String(h).padStart(2, '0');
+          opts.push({ id: `${hh}:${m}`, name: `${hh}:${m}`, html: ic('clock', 13), on: val === `${hh}:${m}` });
+        }
+      }
+      if (val) opts.unshift({ id: '', name: 'Hapus jam', html: ic('x', 13), on: false });
+      inner = popList(opts, { search: 'Cari jam (cth: 20:00)…' });
+      style = 'width:190px;max-height:280px';
       break;
     }
     case 'date': {
       const isProj = p.isProject || p.ctx === 'project';
-      const targetObj = isProj ? proj(p.id) : (p.id === '__form' ? S.ui.form : task(p.id));
+      const targetObj = isProj ? proj(p.id) : p.id === '__pform' ? S.ui.pform : p.id === '__form' ? S.ui.form : task(p.id);
       const val = p.field === 'subdue' ? targetObj?.subtasks[p.i]?.due : targetObj?.[p.field];
       const q = [
         ['Today', 0],
@@ -254,7 +251,6 @@ export function popHtml(p) {
           ['start', 'Start date'],
           ['title', 'Title'],
           ['status', 'Status'],
-          ['assignee', 'Assignee'],
           ['created', 'Created'],
           ['updated', 'Last updated'],
         ]
@@ -273,7 +269,6 @@ export function popHtml(p) {
         `<div class="mh">Group by</div>` +
         [
           ['status', 'Status', 'circle-dot'],
-          ['assignee', 'Assignee', 'user'],
           ['project', 'Project', 'folder'],
           ['due', 'Due date', 'calendar'],
           ['none', 'No grouping', 'minus'],

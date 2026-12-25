@@ -1,7 +1,7 @@
 /* ---------- store ---------- */
 import { TODAY, diffD, iso, parse, uuid } from './utils.js';
 import { PCOLORS, TASK_COLORS, TEAMS_SEED } from './constants.js';
-import { scheduleCloudSync, deleteProjectFromCloud } from './supabase.js';
+import { scheduleCloudSync, deleteProjectFromCloud, deleteTaskFromCloud } from './supabase.js';
 
 export const STORE_KEY = 'gr8r.v5';
 export const DEFAULT_PREFS = {
@@ -281,10 +281,17 @@ export function ensureRoutineSeeds(userId = '') {
       recur: 'Weekly',
     },
   ];
-  let added = false;
+  let changed = false;
   for (const s of seeds) {
-    const exists = S.data.tasks.some(t => !t.archived && (t.title || '').toLowerCase() === s.title.toLowerCase());
-    if (!exists) {
+    const key = s.title.trim().toLowerCase();
+    const matches = S.data.tasks.filter(t => !t.archived && (t.title || '').trim().toLowerCase() === key);
+    if (matches.length > 1) {
+      const keep = matches[0];
+      const dupIds = new Set(matches.slice(1).map(t => t.id));
+      S.data.tasks = S.data.tasks.filter(t => t.id === keep.id || !dupIds.has(t.id));
+      dupIds.forEach(id => deleteTaskFromCloud(id));
+      changed = true;
+    } else if (matches.length === 0) {
       const id = uuid();
       S.data.tasks.push({
         id,
@@ -311,10 +318,10 @@ export function ensureRoutineSeeds(userId = '') {
         created: Date.now(),
         updated: Date.now(),
       });
-      added = true;
+      changed = true;
     }
   }
-  return added;
+  return changed;
 }
 
 /**

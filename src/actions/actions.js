@@ -501,8 +501,21 @@ A.toggleDrawerFull = () => {
 A.toggleDone = el => {
   const t = task(el.dataset.id);
   if (!t) return;
-  const wasDone = t.status === 'done';
+  const ds = el.dataset.date;
   S.ui.pop = null;
+  if (t.recur === 'Weekly' && ds) {
+    t.doneDates = Array.isArray(t.doneDates) ? [...t.doneDates] : [];
+    const wasDone = t.doneDates.includes(ds);
+    t.doneDates = wasDone ? t.doneDates.filter(d => d !== ds) : [...t.doneDates, ds];
+    t.status = 'todo';
+    t.updated = Date.now();
+    save();
+    saveTaskToCloud(t);
+    render();
+    toast(wasDone ? `Dibuka kembali (${fmtDate(ds)})` : `Selesai (${fmtDate(ds)})`);
+    return;
+  }
+  const wasDone = t.status === 'done';
   updateTask(t.id, { status: wasDone ? (t.prevStatus && t.prevStatus !== 'done' ? t.prevStatus : 'todo') : 'done' });
   if (!wasDone && !S.ui.offline) toast(`Completed “${t.title}”`, { action: 'Undo', onAction: () => updateTask(t.id, { status: t.prevStatus || 'todo' }) });
 };
@@ -1339,23 +1352,7 @@ A.openQuickTask = el => {
     } : null,
   });
 };
-A.toggleTaskDone = el => {
-  const t = task(el?.dataset?.id);
-  const ds = el?.dataset?.date;
-  if (t && t.recur === 'Weekly' && ds) {
-    t.doneDates = Array.isArray(t.doneDates) ? [...t.doneDates] : [];
-    const wasDone = t.doneDates.includes(ds);
-    t.doneDates = wasDone ? t.doneDates.filter(d => d !== ds) : [...t.doneDates, ds];
-    t.status = 'todo';
-    t.updated = Date.now();
-    save();
-    saveTaskToCloud(t);
-    render();
-    toast(wasDone ? `Dibuka kembali (${fmtDate(ds)})` : `Selesai (${fmtDate(ds)})`);
-    return;
-  }
-  A.toggleDone(el);
-};
+A.toggleTaskDone = el => A.toggleDone(el);
 A.newTaskForProj = el => {
   const pid = el.dataset.id;
   S.ui.pop = null;

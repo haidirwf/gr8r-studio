@@ -6,15 +6,18 @@ import { D, mem, proj, task, visibleProjects } from '../core/store.js';
 
 export function ctxMenu(p) {
   const I = (act, icon, label, extra = '', r = '') =>
-    `<button class="mi ${extra}" data-a="${act}" data-id="${p.id}" data-key="${p.key || ''}">${ic(icon, 15)}${label}${r ? `<span class="r">${r}</span>` : ''}</button>`;
+    `<button class="mi ${extra}" data-a="${act}" data-id="${p.id}" data-key="${p.key || ''}"${p.date ? ` data-date="${p.date}"` : ''}>${ic(icon, 15)}${label}${r ? `<span class="r">${r}</span>` : ''}</button>`;
   const sep = '<div class="msep"></div>';
   if (p.ctx === 'task') {
     const t = task(p.id);
     if (!t) return '';
+    const isDone = t.recur === 'Weekly' && p.date
+      ? Array.isArray(t.doneDates) && t.doneDates.includes(p.date)
+      : t.status === 'done';
     return (
       I('openQuickTask', 'layout-list', 'Buka Tugas') +
       I('editTask', 'pencil', 'Edit Lengkap', '', 'E') +
-      I('toggleDone', t.status === 'done' ? 'rotate-ccw' : 'circle-check', t.status === 'done' ? 'Buka Kembali' : 'Tandai Selesai') +
+      I('toggleDone', isDone ? 'rotate-ccw' : 'circle-check', isDone ? 'Buka Kembali' : 'Tandai Selesai') +
       sep +
       I('ctxStatus', 'circle-dot', 'Ubah Status…') +
       I('ctxMove', 'folder-input', 'Pindahkan ke Proyek…') +

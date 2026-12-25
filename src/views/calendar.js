@@ -29,12 +29,12 @@ function renderCalItem(it, ds = '') {
         ${ic('megaphone', 13)}
       </div>
       <div class="cal-agenda-info grow trunc">
-        <div class="row" style="gap:6px;align-items:center;margin-bottom:2px">
-          <span class="badge" style="font-size:10px;padding:1px 6px;background:#8b5cf6;color:#fff;font-weight:600">PENGUMUMAN</span>
+        <div class="row" style="gap:8px;align-items:center;min-width:0">
+          <span class="cal-agenda-title-text trunc" style="font-weight:600;font-size:14px">${esc(p.name)}</span>
+          <span class="badge" style="font-size:10px;padding:1px 6px;background:#8b5cf6;color:#fff;font-weight:600;flex-shrink:0">PENGUMUMAN</span>
         </div>
-        <div class="cal-agenda-title-text" style="font-weight:600;font-size:14px">${esc(p.name)}</div>
         <div class="cal-agenda-meta">
-          <span class="cal-meta-badge" style="background:rgba(139,92,246,0.15);color:#a78bfa">${ic('megaphone', 11)} ${fmtDate(p.announce)}</span>
+          <span class="cal-meta-badge" style="background:rgba(139,92,246,0.15);color:#a78bfa">${ic('megaphone', 11)}<span>${fmtDate(p.announce)}</span></span>
           <span class="muted" style="font-size:11.5px">${daysLeft === 0 ? 'Hari ini!' : daysLeft > 0 ? `${daysLeft} hari lagi` : `${Math.abs(daysLeft)} hari lalu`}</span>
         </div>
       </div>
@@ -50,12 +50,12 @@ function renderCalItem(it, ds = '') {
         ${p.image ? `<img src="${p.image}" alt="" style="width:100%;height:100%;object-fit:cover;display:block" />` : ic('flag', 13)}
       </div>
       <div class="cal-agenda-info grow trunc">
-        <div class="row" style="gap:6px;align-items:center;margin-bottom:2px">
-          <span class="badge" style="font-size:10px;padding:1px 6px;background:var(--c);color:#fff;font-weight:600">DEADLINE PROYEK</span>
+        <div class="row" style="gap:8px;align-items:center;min-width:0">
+          <span class="cal-agenda-title-text trunc" style="font-weight:600;font-size:14px">${esc(p.name)}</span>
+          <span class="badge" style="font-size:10px;padding:1px 6px;background:var(--c);color:#fff;font-weight:600;flex-shrink:0">DEADLINE PROYEK</span>
         </div>
-        <div class="cal-agenda-title-text" style="font-weight:600;font-size:14px">${esc(p.name)}</div>
         <div class="cal-agenda-meta">
-          <span class="cal-meta-badge ${isOver ? 'overdue' : ''}">${isOver ? ic('alert-circle', 11) + ' Terlewat ' : ic('calendar', 11) + ' '}${fmtDate(p.due)}</span>
+          <span class="cal-meta-badge ${isOver ? 'overdue' : ''}">${isOver ? ic('alert-circle', 11) : ic('calendar', 11)}<span>${isOver ? 'Terlewat ' : ''}${fmtDate(p.due)}</span></span>
           <span class="muted" style="font-size:11.5px">${daysLeft === 0 ? 'Hari ini!' : daysLeft > 0 ? `${daysLeft} hari lagi` : `${Math.abs(daysLeft)} hari lalu`}</span>
         </div>
       </div>

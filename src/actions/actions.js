@@ -115,22 +115,6 @@ export function applyPatch(t, patch) {
         logAct('completed', t);
         fxSet({ done: t.id });
       } else logAct('moved', t, `from ${ST[old].name} to ${ST[nv].name}`);
-      if (nv === 'done' && t.recur && t.due) {
-        const nd = iso(addD(parse(t.due), RECUR_DAYS[t.recur] || 7));
-        const n = createTask({
-          ...JSON.parse(JSON.stringify(t)),
-          id: undefined,
-          key: undefined,
-          status: 'todo',
-          due: nd,
-          start: nd,
-          subtasks: t.subtasks.map(s => ({ ...s, done: false })),
-          completedAt: null,
-          attachments: [],
-        });
-        delete n.prevStatus;
-        msgs.push(`Next “${t.title}” scheduled for ${fmtDate(nd)}`);
-      }
     } else if (k === 'assignee') logAct('assigned', t, nv ? `to ${mem(nv)?.name}` : '(unassigned)');
     else if (k === 'priority') logAct('changed priority of', t, `to ${PR[nv].name}`);
     else if (k === 'due') logAct('changed due date of', t, nv ? `to ${fmtDate(nv)}` : '(cleared)');
@@ -394,6 +378,27 @@ A.popPick = el => {
   if (field === 'recur' && v === 'Does not repeat') v = null;
   if ((field === 'estimate' || field === 'due' || field === 'start') && !v) v = null;
   S.ui.pop = null;
+  const activeModal = S.ui.modals?.[S.ui.modals.length - 1];
+  if (field === 'status' && activeModal?.type === 'quickTask' && activeModal.date) {
+    const t = task(p.id);
+    if (t && t.recur === 'Weekly') {
+      const ds = activeModal.date;
+      t.doneDates = Array.isArray(t.doneDates) ? [...t.doneDates] : [];
+      if (v === 'done') {
+        if (!t.doneDates.includes(ds)) t.doneDates.push(ds);
+      } else {
+        t.doneDates = t.doneDates.filter(d => d !== ds);
+      }
+      t.status = 'todo';
+      t.updated = Date.now();
+      S.ui.pop = null;
+      save();
+      saveTaskToCloud(t);
+      render();
+      toast(v === 'done' ? `Selesai untuk ${fmtDate(ds)}` : `Dibuka kembali untuk ${fmtDate(ds)}`);
+      return;
+    }
+  }
   const patch = { [field]: v };
   if (field === 'due' && v && p.id !== '__form') {
     const t = task(p.id);
@@ -1319,6 +1324,7 @@ A.openQuickTask = el => {
   openModal({
     type: 'quickTask',
     id,
+    date: el?.dataset?.date || null,
     anchor: chipRect ? {
       left: chipRect.left,
       right: chipRect.right,
@@ -1333,7 +1339,23 @@ A.openQuickTask = el => {
     } : null,
   });
 };
-A.toggleTaskDone = el => A.toggleDone(el);
+A.toggleTaskDone = el => {
+  const t = task(el?.dataset?.id);
+  const ds = el?.dataset?.date;
+  if (t && t.recur === 'Weekly' && ds) {
+    t.doneDates = Array.isArray(t.doneDates) ? [...t.doneDates] : [];
+    const wasDone = t.doneDates.includes(ds);
+    t.doneDates = wasDone ? t.doneDates.filter(d => d !== ds) : [...t.doneDates, ds];
+    t.status = 'todo';
+    t.updated = Date.now();
+    save();
+    saveTaskToCloud(t);
+    render();
+    toast(wasDone ? `Dibuka kembali (${fmtDate(ds)})` : `Selesai (${fmtDate(ds)})`);
+    return;
+  }
+  A.toggleDone(el);
+};
 A.newTaskForProj = el => {
   const pid = el.dataset.id;
   S.ui.pop = null;

@@ -421,7 +421,8 @@ export function mapTaskToRow(t, userId) {
           !String(l).startsWith('__color:') &&
           !String(l).startsWith('__time:') &&
           !String(l).startsWith('__endTime:') &&
-          !String(l).startsWith('__recur:'),
+          !String(l).startsWith('__recur:') &&
+          !String(l).startsWith('__doneDate:'),
       )
     : [];
   if (t.color) {
@@ -435,6 +436,11 @@ export function mapTaskToRow(t, userId) {
   }
   if (t.recur && t.recur !== 'Does not repeat') {
     rawLabels.push(`__recur:${t.recur}`);
+  }
+  if (Array.isArray(t.doneDates) && t.doneDates.length) {
+    for (const d of [...new Set(t.doneDates)]) {
+      rawLabels.push(`__doneDate:${d}`);
+    }
   }
   return {
     id: String(id),
@@ -468,11 +474,18 @@ export function mapRowToTask(row) {
   const endTimeFromLabels = endTimeTag ? endTimeTag.slice(10) : null;
   const recurTag = rawLabels.find(l => typeof l === 'string' && l.startsWith('__recur:'));
   const recurFromLabels = recurTag ? recurTag.slice(8) : null;
+  const doneDates = rawLabels
+    .filter(l => typeof l === 'string' && l.startsWith('__doneDate:'))
+    .map(l => l.slice(11));
   const cleanLabels = rawLabels.filter(
     l =>
       !(
         typeof l === 'string' &&
-        (l.startsWith('__color:') || l.startsWith('__time:') || l.startsWith('__endTime:') || l.startsWith('__recur:'))
+        (l.startsWith('__color:') ||
+          l.startsWith('__time:') ||
+          l.startsWith('__endTime:') ||
+          l.startsWith('__recur:') ||
+          l.startsWith('__doneDate:'))
       ),
   );
   return {
@@ -488,6 +501,7 @@ export function mapRowToTask(row) {
     time: timeFromLabels || null,
     endTime: endTimeFromLabels || null,
     recur: recurFromLabels || null,
+    doneDates,
     labels: cleanLabels,
     color: row.color || colorFromLabels || null,
     subtasks: Array.isArray(row.subtasks) ? row.subtasks : [],

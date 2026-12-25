@@ -13,7 +13,14 @@ export function startOfWeek(d) {
   return addD(x, -diff);
 }
 
-function renderCalItem(it) {
+function isTaskDoneOn(t, ds) {
+  if (t?.recur === 'Weekly' && ds) {
+    return Array.isArray(t.doneDates) && t.doneDates.includes(ds);
+  }
+  return t?.status === 'done';
+}
+
+function renderCalItem(it, ds = '') {
   if (it.prjAnnounce) {
     const p = it.prjAnnounce;
     const daysLeft = diffD(parse(p.announce), TODAY);
@@ -58,13 +65,14 @@ function renderCalItem(it) {
   const t = it.t || it;
   if (!t || !t.id) return '';
   const p = proj(t.project);
-  const isDone = t.status === 'done';
-  const isOver = t.due && !isDone && diffD(parse(t.due), TODAY) < 0;
+  const occDate = ds || t.due || '';
+  const isDone = isTaskDoneOn(t, occDate);
+  const isOver = occDate && !isDone && diffD(parse(occDate), TODAY) < 0;
   const tCol = taskColor(t);
   const hasRange = t.start && t.due && t.start < t.due;
   const timeText = t.time ? `${esc(t.time)}${t.endTime ? '–' + esc(t.endTime) : ''}` : '';
-  return `<div class="cal-agenda-card ${isDone ? 'done' : ''}" style="--c:${tCol}" data-a="openQuickTask" data-id="${t.id}" data-ctx="task" role="button" tabindex="0">
-    <button class="cal-agenda-check ${isDone ? 'on' : ''}" data-a="toggleTaskDone" data-id="${t.id}" aria-label="Toggle task done">
+  return `<div class="cal-agenda-card ${isDone ? 'done' : ''}" style="--c:${tCol}" data-a="openQuickTask" data-id="${t.id}" data-date="${occDate}" data-ctx="task" role="button" tabindex="0">
+    <button class="cal-agenda-check ${isDone ? 'on' : ''}" data-a="toggleTaskDone" data-id="${t.id}" data-date="${occDate}" aria-label="Toggle task done">
       ${isDone ? ic('check', 12) : ''}
     </button>
     <div class="cal-agenda-info grow trunc">
@@ -120,7 +128,7 @@ export function renderAgendaHtml(selectedDate, opt = {}, ts = null) {
   </div>
   <div class="cal-agenda-list">
     ${selectedItems.length
-      ? selectedItems.map(renderCalItem).join('')
+      ? selectedItems.map(it => renderCalItem(it, selectedDate)).join('')
       : `<div class="cal-agenda-empty">Tidak ada deadline atau tugas pada tanggal ini. <button class="btn-link" data-a="newTask" data-due="${selectedDate}" ${opt.project ? `data-project="${opt.project}"` : ''}>+ Tambah tugas baru</button></div>`
     }
   </div>`;
@@ -201,7 +209,8 @@ export function calendarHtml(ts, opt = {}) {
     const isMulti = t.start && t.due && t.start < t.due;
     const rangeCls = isMulti ? (ds === t.start ? 'range-start' : ds === t.due ? 'range-end' : 'range-mid') : '';
     const isContinuation = isMulti && ds !== t.start;
-    const cIcon = t.status === 'done'
+    const isDone = isTaskDoneOn(t, ds);
+    const cIcon = isDone
       ? stIcon('done', 11)
       : (!p
         ? ic('bell', 11)
@@ -210,7 +219,7 @@ export function calendarHtml(ts, opt = {}) {
           : `<span class="pdot" style="--c:${cColor};width:6px;height:6px;border-radius:50%;flex-shrink:0;display:inline-block"></span>`));
     const timeTag = !isContinuation && t.time ? `<span class="cev-time num">${esc(t.time)}</span>` : '';
     const tipTitle = `${t.title}${t.time ? ` (${t.time}${t.endTime ? '–' + t.endTime : ''})` : ''}${isMulti ? ` · ${fmtDate(t.start)} – ${fmtDate(t.due)}` : ''}`;
-    return `<button class="cev ${rangeCls} ${t.status === 'done' ? 'done' : ''}${fxc('moved', t.id)}" style="--c:${cColor}" draggable="true" data-drag-cal="${t.id}" data-a="openQuickTask" data-id="${t.id}" data-ctx="task" title="${esc(tipTitle)}">${isContinuation ? '' : cIcon}${timeTag}<span class="trunc">${esc(t.title)}</span></button>`;
+    return `<button class="cev ${rangeCls} ${isDone ? 'done' : ''}${fxc('moved', t.id)}" style="--c:${cColor}" draggable="true" data-drag-cal="${t.id}" data-a="openQuickTask" data-id="${t.id}" data-date="${ds}" data-ctx="task" title="${esc(tipTitle)}">${isContinuation ? '' : cIcon}${timeTag}<span class="trunc">${esc(t.title)}</span></button>`;
   };
 
   const label = `${MONL[cur.getMonth()]} <span class="cal-year">${cur.getFullYear()}</span>`;

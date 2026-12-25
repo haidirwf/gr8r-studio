@@ -267,12 +267,15 @@ export function quickTaskModal(m, H) {
   const t = task(m.id);
   if (!t) return `${H('Tugas')}<div class="modal-b" style="padding:16px 20px"><div class="cal-agenda-empty">Tugas tidak ditemukan.</div></div>`;
   const p = proj(t.project);
+  const effStatus = t.recur === 'Weekly' && m.date
+    ? (Array.isArray(t.doneDates) && t.doneDates.includes(m.date) ? 'done' : 'todo')
+    : t.status;
   if (isSharedView()) {
     return `${H(p ? esc(p.name) : 'Tugas', t.key ? `<span class="mono">${esc(t.key)}</span>` : '')}
     <div class="modal-b" style="gap:14px;padding:16px 20px">
       <div style="font-size:17px;font-weight:600;line-height:1.4;color:var(--text)">${esc(t.title)}</div>
       <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
-        <span class="pillbtn bordered" style="cursor:default;display:inline-flex;align-items:center;gap:6px">${stIcon(t.status)}<span>${ST[t.status].name}</span></span>
+        <span class="pillbtn bordered" style="cursor:default;display:inline-flex;align-items:center;gap:6px">${stIcon(effStatus)}<span>${ST[effStatus].name}</span></span>
         ${t.start && t.due && t.start < t.due
           ? `<span class="pillbtn bordered num" style="cursor:default;display:inline-flex;align-items:center;gap:6px">${ic('calendar-range', 13)}<span>${fmtDate(t.start, true)} – ${fmtDate(t.due, true)}</span></span>`
           : t.due ? `<span class="pillbtn bordered num ${t.status !== 'done' && diffD(parse(t.due), TODAY) < 0 ? 'over' : ''}" style="cursor:default;display:inline-flex;align-items:center;gap:6px">${ic('calendar', 13)}<span>${fmtDate(t.due, true)}</span></span>` : ''}
@@ -300,9 +303,9 @@ export function quickTaskModal(m, H) {
     </div>
     
     <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
-      <button type="button" class="pillbtn bordered" data-a="pop" data-pop="status" data-id="${t.id}" aria-label="Status: ${ST[t.status].name}" style="cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px">
-        ${stIcon(t.status)}
-        <span>${ST[t.status].name}</span>
+      <button type="button" class="pillbtn bordered" data-a="pop" data-pop="status" data-id="${t.id}" aria-label="Status: ${ST[effStatus].name}" style="cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px">
+        ${stIcon(effStatus)}
+        <span>${ST[effStatus].name}</span>
         ${ic('chevron-down', 11)}
       </button>
 
